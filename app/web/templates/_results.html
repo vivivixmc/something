@@ -11,65 +11,8 @@
 
 {% if best_offer %}
 <div class="client-offer-layout" id="client-offer-box">
-  <div class="client-product-card">
-    <div class="client-product-badges">
-      <span class="badge badge-match badge-{{ best_offer.match_kind }}" id="selected-match-badge">
-        {{ best_offer.match_label }} OEM
-      </span>
-      {% if best_offer.availability %}
-        <span class="badge badge-ok" id="selected-availability">{{ best_offer.availability }}</span>
-      {% else %}
-        <span class="badge badge-ok" id="selected-availability">Доступно к заказу</span>
-      {% endif %}
-      {% if best_offer.brand %}
-        <span class="badge badge-muted" id="selected-brand">{{ best_offer.brand }}</span>
-      {% endif %}
-    </div>
-
-    <h3 class="client-product-title" id="selected-title">{{ best_offer.title }}</h3>
-    <p class="client-product-article">
-      Артикул: <code id="selected-article">{{ best_offer.article or outcome.article_input }}</code>
-    </p>
-
-    <div class="client-price-box">
-      <span class="client-price-label">Ваша цена за 1 шт.</span>
-      <strong class="client-price-value" id="selected-unit-price"
-              data-raw-price="{{ client_median_price or best_offer.client_price }}">
-        {{ (client_median_price or best_offer.client_price)|rub }}
-      </strong>
-      <span class="client-price-note">
-        Медианная цена по {{ priced_count }} предложениям +{{ markup_percent }}% · доставка в {{ outcome.region }} рассчитывается при подтверждении
-      </span>
-    </div>
-
-    {% if buyer_choices %}
-    <div class="client-variants-block" data-page-size="20">
-      <p class="field-label">Найденные варианты — выберите нужную запчасть:</p>
-      <div class="client-variants-list">
-        {% for var in buyer_choices %}
-        <button type="button" class="variant-choice" data-page-row
-                data-offer-id="{{ var.offer_id or '' }}"
-                data-title="{{ var.title }}"
-                data-article="{{ var.article or outcome.article_input }}"
-                data-brand="{{ var.brand or '' }}"
-                data-price="{{ var.client_price }}"
-                data-price-formatted="{{ var.client_price|rub }}">
-          <span class="variant-choice-main">
-            <strong>{{ var.title[:70] }}</strong>
-            <code>{{ var.article or '—' }}{% if var.brand %} · {{ var.brand }}{% endif %}</code>
-          </span>
-          <strong class="variant-choice-price">{{ var.client_price|rub }}</strong>
-        </button>
-        {% endfor %}
-      </div>
-      <div class="pager-more">
-        <button type="button" class="btn-ghost" data-show-more hidden>Показать ещё</button>
-        <span class="muted" data-rows-info></span>
-      </div>
-    </div>
-    {% endif %}
-
-  </div>
+  {% set with_markup = true %}
+  {% include "_offer_card.html" %}
 
   <form id="order-form" class="client-order-card" action="/order" method="post">
     <input type="hidden" name="run_id" value="{{ outcome.run_id or '' }}">

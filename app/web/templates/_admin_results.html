@@ -16,6 +16,13 @@
   </div>
 </div>
 
+{% if best_offer %}
+<div class="client-offer-layout">
+  {% set with_markup = false %}
+  {% include "_offer_card.html" %}
+</div>
+{% endif %}
+
 {% if offers %}
 <div data-page-size="20">
 <div class="table-wrap">
