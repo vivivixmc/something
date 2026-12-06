@@ -126,11 +126,23 @@ def _build_client_variants(offers: list[RawOffer], best: RawOffer | None) -> lis
     return variants[:6]
 
 
+def _median_price(offers: list[RawOffer]) -> Decimal | None:
+    prices = sorted(o.price for o in offers if o.price is not None and o.price > 0)
+    if not prices:
+        return None
+    mid = len(prices) // 2
+    if len(prices) % 2:
+        return prices[mid]
+    return ((prices[mid - 1] + prices[mid]) / 2).quantize(Decimal("0.01"))
+
+
 def _outcome_context(outcome: SearchOutcome) -> dict:
     offers = outcome.offers
     priced = [o for o in offers if o.price is not None and o.price > 0]
     exact_priced = [o for o in priced if o.match_kind == "exact"]
     best = min(exact_priced or priced, key=lambda o: o.price) if (exact_priced or priced) else None
+    median = _median_price(priced)
+    client_median = calc_client_price(median, get_settings().markup_percent) if median else None
     exact = sum(1 for o in offers if o.match_kind == "exact")
     variants = sum(1 for o in offers if o.match_kind == "variant")
     analogs = sum(1 for o in offers if o.match_kind == "analog")
@@ -144,6 +156,8 @@ def _outcome_context(outcome: SearchOutcome) -> dict:
         "offers": offers,
         "priced_count": len(priced),
         "best_offer": best,
+        "median_price": median,
+        "client_median_price": client_median,
         "client_variants": _build_client_variants(offers, best),
         "exact_count": exact,
         "variant_count": variants,

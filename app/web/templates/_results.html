@@ -35,49 +35,14 @@
     <div class="client-price-box">
       <span class="client-price-label">Ваша цена за 1 шт.</span>
       <strong class="client-price-value" id="selected-unit-price"
-              data-raw-price="{{ best_offer.client_price }}">
-        {{ best_offer.client_price|rub }}
+              data-raw-price="{{ client_median_price or best_offer.client_price }}">
+        {{ (client_median_price or best_offer.client_price)|rub }}
       </strong>
       <span class="client-price-note">
-        Лучшая цена по результатам проверки {{ outcome.sites_total }} поставщиков · доставка в {{ outcome.region }} рассчитывается при подтверждении
+        Медианная цена по {{ priced_count }} предложениям +{{ markup_percent }}% · доставка в {{ outcome.region }} рассчитывается при подтверждении
       </span>
     </div>
 
-    {% if client_variants %}
-    <div class="client-variants-block">
-      <p class="field-label">Другие исполнения / производители по этому артикулу:</p>
-      <div class="client-variants-list">
-        <button type="button" class="variant-choice is-selected"
-                data-offer-id="{{ best_offer.offer_id or '' }}"
-                data-title="{{ best_offer.title }}"
-                data-article="{{ best_offer.article or outcome.article_input }}"
-                data-brand="{{ best_offer.brand or '' }}"
-                data-price="{{ best_offer.client_price }}"
-                data-price-formatted="{{ best_offer.client_price|rub }}">
-          <span class="variant-choice-main">
-            <strong>{{ best_offer.brand or 'Основное предложение' }}</strong>
-            <code>{{ best_offer.article or outcome.article_input }}</code>
-          </span>
-          <strong class="variant-choice-price">{{ best_offer.client_price|rub }}</strong>
-        </button>
-        {% for var in client_variants %}
-        <button type="button" class="variant-choice"
-                data-offer-id="{{ var.offer_id or '' }}"
-                data-title="{{ var.title }}"
-                data-article="{{ var.article or outcome.article_input }}"
-                data-brand="{{ var.brand or '' }}"
-                data-price="{{ var.client_price }}"
-                data-price-formatted="{{ var.client_price|rub }}">
-          <span class="variant-choice-main">
-            <strong>{{ var.brand or var.title[:36] }}</strong>
-            <code>{{ var.article or outcome.article_input }}</code>
-          </span>
-          <strong class="variant-choice-price">{{ var.client_price|rub }}</strong>
-        </button>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
   </div>
 
   <form id="order-form" class="client-order-card" action="/order" method="post">
@@ -105,7 +70,7 @@
       </div>
       <div class="form-field">
         <span class="field-label">Итого к оплате</span>
-        <div class="order-total-display" id="order-total-display">{{ best_offer.client_price|rub }}</div>
+        <div class="order-total-display" id="order-total-display">{{ (client_median_price or best_offer.client_price)|rub }}</div>
       </div>
     </div>
 

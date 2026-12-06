@@ -179,10 +179,10 @@ def test_user_single_price_markup_and_admin_order_flow(monkeypatch):
     monkeypatch.setattr("app.main.run_search", fake_run_search)
 
     with TestClient(app) as client:
-        # 1. Страница покупателя показывает ОДНУ цену с наценкой +10% (1000 + 10% = 1 100 ₽)
+        # 1. Страница покупателя показывает ОДНУ цену: медиана (1000, 1500 → 1250) + 10% = 1 375 ₽
         search_resp = client.post("/search?partial=1", data={"article": "5320-3502110-10"})
         assert search_resp.status_code == 200
-        assert "1 100 ₽" in search_resp.text
+        assert "1 375 ₽" in search_resp.text
         # Покупатель не видит закупочную цену 1 000 ₽ и прямую ссылку на поставщика
         assert "https://www.autoopt.ru/catalog/ts/kamaz/5320-3502110-10" not in search_resp.text
 
@@ -202,15 +202,15 @@ def test_user_single_price_markup_and_admin_order_flow(monkeypatch):
         )
         assert order_resp.status_code == 200
         assert "успешно оформлен" in order_resp.text
-        assert "2 200 ₽" in order_resp.text
+        assert "2 750 ₽" in order_resp.text
 
-        # 3. У админа на /admin появляется заказ, заработок +200 ₽ и прямая ссылка на поставщика
+        # 3. У админа на /admin появляется заказ, заработок +750 ₽ и прямая ссылка на поставщика
         admin_resp = client.get("/admin")
         assert admin_resp.status_code == 200
         assert "Иван Петров" in admin_resp.text
         assert "+79991112233" in admin_resp.text
         assert "АвтоОпт" in admin_resp.text
         assert "https://www.autoopt.ru/catalog/ts/kamaz/5320-3502110-10" in admin_resp.text
-        assert "+200 ₽" in admin_resp.text
+        assert "+750 ₽" in admin_resp.text
 
 

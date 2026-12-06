@@ -270,7 +270,13 @@ def create_order(
             raise ValueError("Предложение для заказа не найдено")
 
         supplier_price = Decimal(str(chosen_offer.price or "0")).quantize(Decimal("0.01"))
-        client_price = calc_client_price(supplier_price, markup_percent) or Decimal("0.00")
+        price_base = supplier_price
+        if run_id is not None and priced_offers:
+            prices = sorted(o.price for o in priced_offers)
+            mid = len(prices) // 2
+            median = prices[mid] if len(prices) % 2 else (prices[mid - 1] + prices[mid]) / 2
+            price_base = Decimal(str(median)).quantize(Decimal("0.01"))
+        client_price = calc_client_price(price_base, markup_percent) or Decimal("0.00")
         total_supplier = (supplier_price * Decimal(qty)).quantize(Decimal("0.01"))
         total_client = (client_price * Decimal(qty)).quantize(Decimal("0.01"))
         profit = calc_admin_profit(supplier_price, client_price, quantity=qty, markup_percent=markup_percent)
