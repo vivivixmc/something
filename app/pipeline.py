@@ -1,0 +1,369 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import time
+from collections import defaultdict
+from decimal import Decimal
+
+from sqlalchemy import select
+
+from .adapters.registry import build_adapters
+from .config import get_sites_config
+from .db import SessionLocal, ensure_db, session_scope
+from .http_client import HttpClient
+from .matching import best_article, looks_like_article, match_article, match_rank
+from .models import Offer as OfferModel
+from .models import Order as OrderModel
+from .models import PriceSnapshot, SearchRun
+from .normalize import calc_admin_profit, calc_client_price, normalize_article
+from .schemas import RawOffer, SearchOutcome, SiteResult
+
+logger = logging.getLogger(__name__)
+
+
+def _friendly_error(exc: BaseException, timeout: float) -> str:
+    if isinstance(exc, asyncio.TimeoutError):
+        return f"таймаут {timeout:.0f} с"
+    message = str(exc).strip() or exc.__class__.__name__
+    if "HTTP 403" in message:
+        return "сайт запретил запрос (HTTP 403)"
+    if "HTTP 429" in message:
+        return "слишком много запросов (HTTP 429)"
+    if "HTTP 404" in message:
+        return "поиск не найден (HTTP 404)"
+    if "не удалось загрузить" in message:
+        return "сайт не ответил"
+    return message[:220]
+
+
+def _dedupe(offers: list[RawOffer]) -> list[RawOffer]:
+    best: dict[tuple[str, str], RawOffer] = {}
+    for offer in offers:
+        norm = normalize_article(offer.article) or normalize_article(
+            best_article(offer.title, offer.url.replace("_", " "))
+        )
+        key = (offer.site_key, norm or offer.title.lower())
+        previous = best.get(key)
+        if previous is None:
+            best[key] = offer
+            continue
+        prev_price = previous.price
+        new_price = offer.price
+        if new_price is not None and new_price > 0 and (prev_price is None or prev_price <= 0 or new_price < prev_price):
+            best[key] = offer
+        elif prev_price is None and new_price is not None:
+            best[key] = offer
+    return list(best.values())
+
+
+def _enrich(offers: list[RawOffer], requested: str) -> list[RawOffer]:
+    for offer in offers:
+        found = offer.article
+        if not looks_like_article(found):
+            found = best_article(offer.title, offer.url.replace("_", " "))
+            offer.article = found
+        match = match_article(requested, found, offer.title)
+        offer.match_kind = match.kind
+        offer.match_score = match.score
+        offer.match_label = match.label
+    offers = [
+        offer
+        for offer in offers
+        if offer.match_kind in {"exact", "variant", "analog"}
+    ]
+    offers.sort(
+        key=lambda o: (
+            match_rank(o.match_kind),
+            o.price is None or o.price <= 0,
+            o.price or Decimal("0"),
+            o.site_name,
+        )
+    )
+    return offers
+
+
+async def run_search(article: str, region: str | None = None) -> SearchOutcome:
+    started = time.monotonic()
+    sites = get_sites_config()
+    region_name = region or sites.region.name
+    adapters = build_adapters(sites.enabled_sites())
+    requested_norm = normalize_article(article)
+
+    results: list[SiteResult] = []
+
+    async with HttpClient() as http:
+        sem = asyncio.Semaphore(http.settings.max_concurrency)
+
+        async def run_one(adapter) -> SiteResult:  # type: ignore[no-untyped-def]
+            async with sem:
+                site_started = time.monotonic()
+                timeout = adapter.config.timeout
+                try:
+                    offers = await asyncio.wait_for(adapter.search(http, article), timeout=timeout + 2)
+                    return SiteResult(
+                        site_key=adapter.key,
+                        site_name=adapter.name,
+                        region=adapter.config.region,
+                        offers=offers,
+                        elapsed_ms=int((time.monotonic() - site_started) * 1000),
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("site %s failed: %s", adapter.key, exc)
+                    return SiteResult(
+                        site_key=adapter.key,
+                        site_name=adapter.name,
+                        region=adapter.config.region,
+                        error=_friendly_error(exc, timeout),
+                        elapsed_ms=int((time.monotonic() - site_started) * 1000),
+                    )
+
+        results = list(await asyncio.gather(*(run_one(adapter) for adapter in adapters)))
+
+    all_offers: list[RawOffer] = []
+    for result in results:
+        all_offers.extend(result.offers)
+    all_offers = _enrich(_dedupe(all_offers), article)
+
+    # Разложить обогащённые предложения обратно по сайтам, чтобы статусы были точными.
+    by_site: dict[str, list[RawOffer]] = defaultdict(list)
+    for offer in all_offers:
+        by_site[offer.site_key].append(offer)
+    for result in results:
+        result.offers = by_site.get(result.site_key, [])
+
+    elapsed_ms = int((time.monotonic() - started) * 1000)
+    outcome = SearchOutcome(
+        article_input=article,
+        article_norm=requested_norm,
+        region=region_name,
+        results=results,
+        elapsed_ms=elapsed_ms,
+    )
+    outcome.run_id = _persist(outcome)
+    return outcome
+
+
+def _persist(outcome: SearchOutcome) -> int | None:
+    try:
+        ensure_db()
+        with session_scope() as db:
+            run = SearchRun(
+                article_input=outcome.article_input,
+                article_norm=outcome.article_norm,
+                region=outcome.region,
+                duration_ms=outcome.elapsed_ms,
+                offers_count=len(outcome.offers),
+                sites_ok=outcome.sites_ok,
+                sites_failed=outcome.sites_failed,
+            )
+            db.add(run)
+            db.flush()
+
+            persisted_offers: list[tuple[RawOffer, OfferModel]] = []
+            for offer in outcome.offers:
+                model = OfferModel(
+                    run_id=run.id,
+                    site_key=offer.site_key,
+                    site_name=offer.site_name,
+                    title=offer.title,
+                    article=offer.article,
+                    article_norm=normalize_article(offer.article),
+                    price=offer.price,
+                    currency=offer.currency,
+                    url=offer.url,
+                    brand=offer.brand,
+                    availability=offer.availability,
+                    delivery=offer.delivery,
+                    match_kind=offer.match_kind,
+                    match_score=offer.match_score,
+                    raw_json=json.dumps(offer.raw, ensure_ascii=False),
+                )
+                db.add(model)
+                persisted_offers.append((offer, model))
+
+            min_by_site: dict[str, RawOffer] = {}
+            for offer in outcome.offers:
+                if offer.price is None or offer.price <= 0:
+                    continue
+                current = min_by_site.get(offer.site_key)
+                if current is None or current.price is None or offer.price < current.price:
+                    min_by_site[offer.site_key] = offer
+            for offer in min_by_site.values():
+                db.add(
+                    PriceSnapshot(
+                        article_norm=outcome.article_norm,
+                        site_key=offer.site_key,
+                        site_name=offer.site_name,
+                        price=offer.price,
+                    )
+                )
+            db.flush()
+            for raw_offer, model in persisted_offers:
+                raw_offer.offer_id = model.id
+            return run.id
+    except Exception:  # noqa: BLE001
+        logger.exception("failed to persist search")
+        return None
+
+
+def get_history(article_norm: str, limit: int = 200) -> list[PriceSnapshot]:
+    with SessionLocal() as db:
+        stmt = (
+            select(PriceSnapshot)
+            .where(PriceSnapshot.article_norm == article_norm)
+            .order_by(PriceSnapshot.created_at.desc())
+            .limit(limit)
+        )
+        return list(db.scalars(stmt).all())
+
+
+def get_recent_searches(limit: int = 12) -> list[SearchRun]:
+    ensure_db()
+    with SessionLocal() as db:
+        stmt = select(SearchRun).order_by(SearchRun.created_at.desc()).limit(limit)
+        return list(db.scalars(stmt).all())
+
+
+def create_order(
+    *,
+    customer_name: str,
+    customer_phone: str,
+    customer_comment: str = "",
+    quantity: int = 1,
+    offer_id: int | None = None,
+    run_id: int | None = None,
+    article: str = "",
+    markup_percent: int = 10,
+) -> OrderModel:
+    """Создаёт заказ покупателя с наценкой +10% и привязывает поставщика и прямую ссылку."""
+    ensure_db()
+    qty = max(1, int(quantity or 1))
+    with session_scope() as db:
+        chosen_offer: OfferModel | None = None
+        run: SearchRun | None = None
+
+        if offer_id is not None:
+            chosen_offer = db.get(OfferModel, offer_id)
+            if chosen_offer is not None and run_id is None:
+                run_id = chosen_offer.run_id
+
+        if run_id is not None:
+            run = db.get(SearchRun, run_id)
+
+        all_run_offers: list[OfferModel] = []
+        if run_id is not None:
+            all_run_offers = list(
+                db.scalars(
+                    select(OfferModel)
+                    .where(OfferModel.run_id == run_id)
+                    .order_by(OfferModel.price.is_(None), OfferModel.price.asc())
+                ).all()
+            )
+            priced_offers = [o for o in all_run_offers if o.price is not None and o.price > 0]
+            exact_priced = [o for o in priced_offers if o.match_kind == "exact"]
+            if chosen_offer is None and (exact_priced or priced_offers):
+                chosen_offer = min(exact_priced or priced_offers, key=lambda o: o.price)
+
+        if chosen_offer is None:
+            raise ValueError("Предложение для заказа не найдено")
+
+        supplier_price = Decimal(str(chosen_offer.price or "0")).quantize(Decimal("0.01"))
+        client_price = calc_client_price(supplier_price, markup_percent) or Decimal("0.00")
+        total_supplier = (supplier_price * Decimal(qty)).quantize(Decimal("0.01"))
+        total_client = (client_price * Decimal(qty)).quantize(Decimal("0.01"))
+        profit = calc_admin_profit(supplier_price, client_price, quantity=qty, markup_percent=markup_percent)
+
+        alternatives = []
+        for alt in all_run_offers:
+            if alt.id == chosen_offer.id or alt.price is None or alt.price <= 0:
+                continue
+            alternatives.append(
+                {
+                    "offer_id": alt.id,
+                    "site_key": alt.site_key,
+                    "site_name": alt.site_name,
+                    "article": alt.article,
+                    "title": alt.title,
+                    "supplier_price": float(alt.price),
+                    "client_price": float(calc_client_price(alt.price, markup_percent) or alt.price),
+                    "url": alt.url,
+                    "availability": alt.availability or "",
+                }
+            )
+        alternatives.sort(key=lambda item: item["supplier_price"])
+
+        order = OrderModel(
+            run_id=run_id,
+            offer_id=chosen_offer.id,
+            status="new",
+            customer_name=customer_name.strip() or "Покупатель",
+            customer_phone=customer_phone.strip(),
+            customer_comment=customer_comment.strip(),
+            region=(run.region if run and run.region else get_sites_config().region.name),
+            quantity=qty,
+            article_requested=(run.article_input if run else article) or chosen_offer.article,
+            article_found=chosen_offer.article,
+            title=chosen_offer.title,
+            brand=chosen_offer.brand,
+            availability=chosen_offer.availability,
+            site_key=chosen_offer.site_key,
+            site_name=chosen_offer.site_name,
+            supplier_url=chosen_offer.url,
+            supplier_price=supplier_price,
+            client_price=client_price,
+            markup_percent=markup_percent,
+            total_supplier_price=total_supplier,
+            total_client_price=total_client,
+            admin_profit=profit,
+            alternatives_json=json.dumps(alternatives[:8], ensure_ascii=False),
+        )
+        db.add(order)
+        db.flush()
+        return order
+
+
+def get_orders(limit: int = 100, status: str | None = None) -> list[OrderModel]:
+    ensure_db()
+    with SessionLocal() as db:
+        stmt = select(OrderModel).order_by(OrderModel.created_at.desc()).limit(limit)
+        if status and status != "all":
+            stmt = stmt.where(OrderModel.status == status)
+        return list(db.scalars(stmt).all())
+
+
+def update_order_status(order_id: int, status: str) -> OrderModel | None:
+    ensure_db()
+    allowed = {"new", "in_progress", "ordered", "done", "cancelled"}
+    if status not in allowed:
+        raise ValueError(f"Недопустимый статус: {status}")
+    with session_scope() as db:
+        order = db.get(OrderModel, order_id)
+        if order is None:
+            return None
+        order.status = status
+        db.flush()
+        return order
+
+
+def get_admin_stats() -> dict:
+    ensure_db()
+    with SessionLocal() as db:
+        orders = list(db.scalars(select(OrderModel)).all())
+    active = [o for o in orders if o.status != "cancelled"]
+    new_count = sum(1 for o in orders if o.status == "new")
+    in_progress_count = sum(1 for o in orders if o.status in {"in_progress", "ordered"})
+    done_count = sum(1 for o in orders if o.status == "done")
+    total_revenue = sum((Decimal(str(o.total_client_price or 0)) for o in active), Decimal("0.00"))
+    total_supplier = sum((Decimal(str(o.total_supplier_price or 0)) for o in active), Decimal("0.00"))
+    total_profit = sum((Decimal(str(o.admin_profit or 0)) for o in active), Decimal("0.00"))
+    return {
+        "total_orders": len(orders),
+        "new_orders": new_count,
+        "in_progress_orders": in_progress_count,
+        "done_orders": done_count,
+        "total_revenue": total_revenue,
+        "total_supplier": total_supplier,
+        "total_profit": total_profit,
+    }

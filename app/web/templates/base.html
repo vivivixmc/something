@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Заказ грузовых запчастей по артикулу{% endblock %}</title>
+  <meta name="description" content="Поиск и заказ запчастей ГАЗ, МАЗ, КАМАЗ и грузовых автомобилей по артикулу из 50 специализированных магазинов.">
+  <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">ЗЧ</span>
+        <span>
+          <strong>Запчасти.Маркет</strong>
+          <small>50 ПОСТАВЩИКОВ · ГАЗ · МАЗ · КАМАЗ</small>
+        </span>
+      </a>
+      <nav class="topbar-nav" aria-label="Навигация">
+        <a class="nav-pill {% if request.url.path == '/' or request.url.path == '/search' %}is-active{% endif %}" href="/">
+          Витрина покупателя
+        </a>
+        <a class="nav-pill nav-pill-admin {% if request.url.path.startswith('/admin') %}is-active{% endif %}" href="/admin">
+          Админ-панель
+          {% if admin_stats and admin_stats.new_orders %}
+            <span class="nav-counter">{{ admin_stats.new_orders }}</span>
+          {% endif %}
+        </a>
+      </nav>
+      <div class="topbar-meta">
+        <span class="region-badge" title="Регион получения заказа">
+          <span class="dot"></span>{{ region.name }}
+        </span>
+        <a class="topbar-link" href="/health" target="_blank" rel="noopener">API</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>
+        Автоматический подбор лучшей цены среди {{ sites|length }} специализированных поставщиков запчастей.
+        Доставка в {{ region.name }} ({{ region.city }}) согласуется менеджером после оформления заявки.
+      </p>
+      <p class="muted">Проверяйте OEM-артикул и применяемость детали перед заказом.</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', path='app.js') }}" defer></script>
+</body>
+</html>

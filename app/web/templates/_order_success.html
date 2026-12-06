@@ -1,0 +1,15 @@
+<div class="order-success-card" role="status">
+  <div class="order-success-icon">✓</div>
+  <div class="order-success-body">
+    <p class="eyebrow">Заявка отправлена администратору</p>
+    <h2>Заказ #{{ created_order.id }} успешно оформлен!</h2>
+    <p class="order-success-lead">
+      <strong>{{ created_order.title }}</strong> (артикул <code>{{ created_order.article_found or created_order.article_requested }}</code>)
+      · <strong>{{ created_order.quantity }} шт.</strong> на сумму <strong>{{ created_order.total_client_price|rub }}</strong>.
+    </p>
+    <p class="muted">
+      Покупатель: {{ created_order.customer_name }} ({{ created_order.customer_phone }}) · Регион: {{ created_order.region }}.
+      Запрос уже поступил в <a href="/admin#order-{{ created_order.id }}">панель администратора</a> для выкупа у поставщика.
+    </p>
+  </div>
+</div>

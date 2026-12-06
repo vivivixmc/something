@@ -1,0 +1,130 @@
+<div class="results-head">
+  <div>
+    <p class="eyebrow">Предложение по артикулу</p>
+    <h2 class="results-title">Артикул {{ outcome.article_input }}</h2>
+    <p class="muted">
+      Код детали: <code>{{ outcome.article_norm }}</code>
+      · Регион получения: {{ outcome.region }}
+      · Проверено магазинов: {{ outcome.sites_total }}
+    </p>
+  </div>
+</div>
+
+{% if best_offer %}
+<div class="client-offer-layout" id="client-offer-box">
+  <div class="client-product-card">
+    <div class="client-product-badges">
+      <span class="badge badge-match badge-{{ best_offer.match_kind }}" id="selected-match-badge">
+        {{ best_offer.match_label }} OEM
+      </span>
+      {% if best_offer.availability %}
+        <span class="badge badge-ok" id="selected-availability">{{ best_offer.availability }}</span>
+      {% else %}
+        <span class="badge badge-ok" id="selected-availability">Доступно к заказу</span>
+      {% endif %}
+      {% if best_offer.brand %}
+        <span class="badge badge-muted" id="selected-brand">{{ best_offer.brand }}</span>
+      {% endif %}
+    </div>
+
+    <h3 class="client-product-title" id="selected-title">{{ best_offer.title }}</h3>
+    <p class="client-product-article">
+      Артикул: <code id="selected-article">{{ best_offer.article or outcome.article_input }}</code>
+    </p>
+
+    <div class="client-price-box">
+      <span class="client-price-label">Ваша цена за 1 шт.</span>
+      <strong class="client-price-value" id="selected-unit-price"
+              data-raw-price="{{ best_offer.client_price }}">
+        {{ best_offer.client_price|rub }}
+      </strong>
+      <span class="client-price-note">
+        Лучшая цена по результатам проверки {{ outcome.sites_total }} поставщиков · доставка в {{ outcome.region }} рассчитывается при подтверждении
+      </span>
+    </div>
+
+    {% if client_variants %}
+    <div class="client-variants-block">
+      <p class="field-label">Другие исполнения / производители по этому артикулу:</p>
+      <div class="client-variants-list">
+        <button type="button" class="variant-choice is-selected"
+                data-offer-id="{{ best_offer.offer_id or '' }}"
+                data-title="{{ best_offer.title }}"
+                data-article="{{ best_offer.article or outcome.article_input }}"
+                data-brand="{{ best_offer.brand or '' }}"
+                data-price="{{ best_offer.client_price }}"
+                data-price-formatted="{{ best_offer.client_price|rub }}">
+          <span class="variant-choice-main">
+            <strong>{{ best_offer.brand or 'Основное предложение' }}</strong>
+            <code>{{ best_offer.article or outcome.article_input }}</code>
+          </span>
+          <strong class="variant-choice-price">{{ best_offer.client_price|rub }}</strong>
+        </button>
+        {% for var in client_variants %}
+        <button type="button" class="variant-choice"
+                data-offer-id="{{ var.offer_id or '' }}"
+                data-title="{{ var.title }}"
+                data-article="{{ var.article or outcome.article_input }}"
+                data-brand="{{ var.brand or '' }}"
+                data-price="{{ var.client_price }}"
+                data-price-formatted="{{ var.client_price|rub }}">
+          <span class="variant-choice-main">
+            <strong>{{ var.brand or var.title[:36] }}</strong>
+            <code>{{ var.article or outcome.article_input }}</code>
+          </span>
+          <strong class="variant-choice-price">{{ var.client_price|rub }}</strong>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <form id="order-form" class="client-order-card" action="/order" method="post">
+    <input type="hidden" name="run_id" value="{{ outcome.run_id or '' }}">
+    <input type="hidden" name="offer_id" id="order-offer-id" value="{{ best_offer.offer_id or '' }}">
+    <input type="hidden" name="article" value="{{ outcome.article_input }}">
+
+    <h3>Оформить заказ</h3>
+    <p class="muted">Заявка сразу поступит менеджеру для резервирования и выкупа запчасти.</p>
+
+    <div class="form-field">
+      <label class="field-label" for="customer_name">Ваше имя или организация</label>
+      <input id="customer_name" name="customer_name" type="text" placeholder="Иван / ООО Автопарк" required>
+    </div>
+
+    <div class="form-field">
+      <label class="field-label" for="customer_phone">Телефон / WhatsApp / Telegram</label>
+      <input id="customer_phone" name="customer_phone" type="text" placeholder="+7 (999) 000-00-00" required>
+    </div>
+
+    <div class="form-row-two">
+      <div class="form-field">
+        <label class="field-label" for="order_quantity">Количество, шт.</label>
+        <input id="order_quantity" name="quantity" type="number" min="1" max="999" value="1" required>
+      </div>
+      <div class="form-field">
+        <span class="field-label">Итого к оплате</span>
+        <div class="order-total-display" id="order-total-display">{{ best_offer.client_price|rub }}</div>
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label class="field-label" for="customer_comment">Комментарий или адрес доставки ({{ outcome.region }})</label>
+      <input id="customer_comment" name="customer_comment" type="text" placeholder="Екатеринбург, терминал ТК / срочно">
+    </div>
+
+    <button type="submit" class="btn-primary btn-order-submit">
+      <span class="btn-text">Заказать запчасть</span>
+      <span class="spinner" aria-hidden="true"></span>
+    </button>
+  </form>
+</div>
+<div id="order-feedback"></div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">∅</div>
+  <h2>Предложений с ценой не найдено</h2>
+  <p>Проверьте правильность артикула или попробуйте другой формат OEM-номера.</p>
+</div>
+{% endif %}

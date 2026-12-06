@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}История цен {{ article_input }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">История цен</p>
+    <h1 class="page-title">Артикул {{ article_input }}</h1>
+    <p class="muted">
+      Ключ: <code>{{ article_norm }}</code>
+      {% if latest %}· последний поиск {{ latest.created_at|dt }}{% endif %}
+    </p>
+  </div>
+  <div class="results-actions">
+    <button type="button" class="btn-primary btn-small" data-article="{{ article_input }}" id="repeat-search">
+      Искать снова
+    </button>
+    <a class="btn-ghost" href="/">На главную</a>
+  </div>
+</section>
+
+{% if groups %}
+<div class="history-grid">
+  {% for site_name, points in groups.items() %}
+  <div class="panel history-card">
+    <div class="panel-head">
+      <h2>{{ site_name }}</h2>
+      <span class="muted">{{ points|length }} замер(ов)</span>
+    </div>
+    <div class="history-summary">
+      <div>
+        <span class="muted">Минимум</span>
+        <strong>{{ (points|map(attribute='price')|min)|rub }}</strong>
+      </div>
+      <div>
+        <span class="muted">Последняя</span>
+        <strong>{{ points[-1].price|rub }}</strong>
+        <span class="muted">{{ points[-1].created_at|dt }}</span>
+      </div>
+    </div>
+    <table class="mini-table">
+      <thead>
+        <tr><th>Дата</th><th>Цена</th></tr>
+      </thead>
+      <tbody>
+        {% for point in points|reverse %}
+        <tr>
+          <td>{{ point.created_at|dt }}</td>
+          <td>{{ point.price|rub }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">↗</div>
+  <h2>Истории пока нет</h2>
+  <p>Запустите поиск по этому артикулу — минимальные цены магазинов сохранятся автоматически.</p>
+  <button type="button" class="btn-primary btn-small" data-article="{{ article_input }}" id="repeat-search-empty">
+    Найти предложения
+  </button>
+</div>
+{% endif %}
+{% endblock %}

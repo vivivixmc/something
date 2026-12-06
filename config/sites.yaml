@@ -1,0 +1,466 @@
+# Регион получения заказа. Цены на сайтах — со складов продавцов,
+# доставка в Свердловскую область считается отдельно.
+region:
+  name: "Свердловская область"
+  city: "Екатеринбург"
+  note: >-
+    Сравниваются цены продавцов без учёта доставки. Срок и стоимость доставки
+    в Екатеринбург уточняйте у менеджера при подтверждении заказа.
+
+# 50 специализированных магазинов грузовых запчастей (без маркетплейсов)
+# enabled: true  — участвует в поиске
+# timeout: сек  — максимум на один сайт
+sites:
+  # --- Ядро: 10 проверенных магазинов с индивидуальными парсерами ---
+  - key: remzap
+    name: "РемЗапчасти"
+    adapter: remzap
+    base_url: "https://remzapchasti.ru"
+    region: "Москва"
+    search_url: "https://remzapchasti.ru/katalog/?query={article}"
+    enabled: true
+    timeout: 18
+
+  - key: nochnoj
+    name: "Ночной"
+    adapter: nochnoj
+    base_url: "https://nochnoj.ru"
+    region: "Москва"
+    search_url: "https://nochnoj.ru/catalog/?q={article}"
+    enabled: true
+    timeout: 18
+
+  - key: kamarik
+    name: "КАМА-RIK"
+    adapter: kamarik
+    base_url: "https://kamarik.ru"
+    region: "Набережные Челны"
+    search_url: "https://kamarik.ru/search/?find={article}"
+    enabled: true
+    timeout: 18
+
+  - key: arz
+    name: "АРЗ-Деталь"
+    adapter: arz
+    base_url: "https://arz-detal.ru"
+    region: "Россия"
+    search_url: "https://arz-detal.ru/search/?find={article}"
+    enabled: true
+    timeout: 18
+
+  - key: opex
+    name: "OPEX"
+    adapter: opex
+    base_url: "https://www.opex.ru"
+    region: "Москва / Балашиха"
+    search_url: "https://www.opex.ru/search/?t=simple&q={article}"
+    enabled: true
+    timeout: 20
+
+  - key: autorota
+    name: "Авто-Рота"
+    adapter: autorota
+    base_url: "https://auto-rota.ru"
+    region: "Москва"
+    search_url: "https://auto-rota.ru/catalog/search/?q={article}"
+    enabled: true
+    timeout: 18
+
+  - key: autoopt
+    name: "АвтоОпт"
+    adapter: autoopt
+    base_url: "https://www.autoopt.ru"
+    region: "Москва"
+    search_url: "https://www.autoopt.ru/search/index?search={article}"
+    enabled: true
+    timeout: 20
+
+  - key: topdiesel
+    name: "ТопДизель"
+    adapter: topdiesel
+    base_url: "https://top-diesel.ru"
+    region: "Москва"
+    search_url: "https://top-diesel.ru/catalog/search.php?q={article}"
+    enabled: true
+    timeout: 18
+
+  - key: yarkamp
+    name: "ЯрКамп"
+    adapter: yarkamp
+    base_url: "https://shop.yarkamp.ru"
+    region: "Ярославль"
+    search_url: "https://shop.yarkamp.ru/shop/search?term={article}"
+    enabled: true
+    timeout: 20
+
+  - key: hardkam
+    name: "Хардкам"
+    adapter: hardkam
+    base_url: "https://hardkam.ru"
+    region: "Набережные Челны"
+    search_url: "https://hardkam.ru/product/{article}"
+    enabled: true
+    timeout: 25
+
+  # --- КАМАЗ / МАЗ / ГАЗ / УРАЛ / ЯМЗ ---
+  - key: gazkamaz
+    name: "ГазКамаз"
+    adapter: gazkamaz
+    base_url: "https://gazkamaz.ru"
+    region: "Екатеринбург / РФ"
+    search_url: "https://gazkamaz.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: kamazparts
+    name: "КамАЗ-Партс"
+    adapter: kamazparts
+    base_url: "https://kamaz-parts.ru"
+    region: "Набережные Челны"
+    search_url: "https://kamaz-parts.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: iziavto
+    name: "ИзиАвто"
+    adapter: iziavto
+    base_url: "https://iziavto.ru"
+    region: "Набережные Челны"
+    search_url: "https://iziavto.ru/catalog/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: migauto
+    name: "Миг-Авто"
+    adapter: migauto
+    base_url: "https://mig-auto.ru"
+    region: "Москва"
+    search_url: "https://mig-auto.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: azkamaz
+    name: "АвтоЗапчасть КАМАЗ"
+    adapter: azkamaz
+    base_url: "https://azkamaz.ru"
+    region: "Набережные Челны"
+    search_url: "https://azkamaz.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: maxdetal
+    name: "МаксДеталь"
+    adapter: maxdetal
+    base_url: "https://maxdetal.ru"
+    region: "Набережные Челны"
+    search_url: "https://maxdetal.ru/catalog/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: koriphey
+    name: "Корифей-Авто"
+    adapter: koriphey
+    base_url: "https://koriphey.ru"
+    region: "Набережные Челны"
+    search_url: "https://koriphey.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: kamazey
+    name: "Камазей"
+    adapter: kamazey
+    base_url: "https://kamazey.ru"
+    region: "Екатеринбург"
+    search_url: "https://kamazey.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: detalkam
+    name: "ДетальКам"
+    adapter: detalkam
+    base_url: "https://detalkam.ru"
+    region: "Набережные Челны"
+    search_url: "https://detalkam.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: chelnyzap
+    name: "ЧелныЗапчасть"
+    adapter: chelnyzap
+    base_url: "https://chelny-zapchast.ru"
+    region: "Набережные Челны"
+    search_url: "https://chelny-zapchast.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: kamavto
+    name: "КамАвтоДеталь"
+    adapter: kamavto
+    base_url: "https://kamavtodetal.ru"
+    region: "Набережные Челны"
+    search_url: "https://kamavtodetal.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: mazrezerv
+    name: "МАЗрезерв"
+    adapter: mazrezerv
+    base_url: "https://mazrezerv.ru"
+    region: "Москва"
+    search_url: "https://mazrezerv.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: mazcentr
+    name: "МАЗ-Центр"
+    adapter: mazcentr
+    base_url: "https://maz-centr.ru"
+    region: "Екатеринбург / Москва"
+    search_url: "https://maz-centr.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: gazdetal
+    name: "ГАЗ-Деталь"
+    adapter: gazdetal
+    base_url: "https://gaz-detal.ru"
+    region: "Нижний Новгород"
+    search_url: "https://gaz-detal.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: uralzap
+    name: "УралЗапчасть"
+    adapter: uralzap
+    base_url: "https://ural-zapchast.ru"
+    region: "Миасс / Челябинск"
+    search_url: "https://ural-zapchast.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: yamzmarket
+    name: "ЯМЗ-Маркет"
+    adapter: yamzmarket
+    base_url: "https://yamz-market.ru"
+    region: "Ярославль"
+    search_url: "https://yamz-market.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: dizelpart
+    name: "ДизельПарт"
+    adapter: dizelpart
+    base_url: "https://dizelpart.ru"
+    region: "Ярославль"
+    search_url: "https://dizelpart.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: spectehzap
+    name: "СпецТехЗапчасть"
+    adapter: spectehzap
+    base_url: "https://spectehzapchast.ru"
+    region: "Екатеринбург"
+    search_url: "https://spectehzapchast.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: uralkamaz
+    name: "УралКамАвто"
+    adapter: uralkamaz
+    base_url: "https://uralkamavto.ru"
+    region: "Екатеринбург"
+    search_url: "https://uralkamavto.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  # --- Оптовые и универсальные грузовые магазины ---
+  - key: belak
+    name: "БелАК"
+    adapter: belak
+    base_url: "https://belak.ru"
+    region: "Санкт-Петербург / РФ"
+    search_url: "https://belak.ru/catalog/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: autolong
+    name: "Автолонг"
+    adapter: autolong
+    base_url: "https://autolong.ru"
+    region: "Москва / РФ"
+    search_url: "https://autolong.ru/products/search?query={article}"
+    enabled: true
+    timeout: 6
+
+  - key: daliavto
+    name: "Дали-Авто"
+    adapter: daliavto
+    base_url: "https://dali-avto.ru"
+    region: "Москва"
+    search_url: "https://dali-avto.ru/catalog/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: tmk
+    name: "ТМК Запчасти"
+    adapter: tmk
+    base_url: "https://t-m-k.ru"
+    region: "Москва"
+    search_url: "https://t-m-k.ru/catalog/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: bigcar
+    name: "BigCar Shop"
+    adapter: bigcar
+    base_url: "https://bigcar-shop.ru"
+    region: "Москва"
+    search_url: "https://bigcar-shop.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: smtrucker
+    name: "Дальнобойщик"
+    adapter: smtrucker
+    base_url: "https://smtrucker.ru"
+    region: "Новосибирск / Урал"
+    search_url: "https://smtrucker.ru/catalog/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: gruzshop
+    name: "Груз-Шоп"
+    adapter: gruzshop
+    base_url: "https://gruz-shop.ru"
+    region: "Москва"
+    search_url: "https://gruz-shop.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: etsp
+    name: "ОМЕГА / ЕТСП"
+    adapter: etsp
+    base_url: "https://www.etsp.ru"
+    region: "Екатеринбург / РФ"
+    search_url: "https://www.etsp.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: avtoall
+    name: "AvtoALL"
+    adapter: avtoall
+    base_url: "https://www.avtoall.ru"
+    region: "Москва"
+    search_url: "https://www.avtoall.ru/search/?GlobalFilterForm[name]={article}"
+    enabled: true
+    timeout: 6
+
+  - key: pasker
+    name: "АвтоПаскер"
+    adapter: pasker
+    base_url: "https://avtopasker.ru"
+    region: "Россия"
+    search_url: "https://avtopasker.ru/catalog/search?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: konsulavto
+    name: "Планета Железяка"
+    adapter: konsulavto
+    base_url: "https://www.konsulavto.ru"
+    region: "Москва"
+    search_url: "https://www.konsulavto.ru/search?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: baltkam
+    name: "Балткам"
+    adapter: baltkam
+    base_url: "https://www.baltkam.ru"
+    region: "Санкт-Петербург"
+    search_url: "https://www.baltkam.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  # --- Европейские и коммерческие грузовики / прицепы ---
+  - key: truckdrive
+    name: "TruckDrive"
+    adapter: truckdrive
+    base_url: "https://truckdrive.ru"
+    region: "Екатеринбург / РФ"
+    search_url: "https://truckdrive.ru/catalog/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: truckdetal
+    name: "ТракДеталь"
+    adapter: truckdetal
+    base_url: "https://truckdetal.ru"
+    region: "Россия"
+    search_url: "https://truckdetal.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: soyuzdetaley
+    name: "Союз Деталей"
+    adapter: soyuzdetaley
+    base_url: "https://soyuzdetaley.com"
+    region: "Москва"
+    search_url: "https://soyuzdetaley.com/search?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: sotrans
+    name: "Сотранс Запчасти"
+    adapter: sotrans
+    base_url: "https://parts.sotrans.ru"
+    region: "Санкт-Петербург / РФ"
+    search_url: "https://parts.sotrans.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: eurotp
+    name: "ЕвроТракПартс"
+    adapter: eurotp
+    base_url: "https://eurotp.ru"
+    region: "Москва"
+    search_url: "https://eurotp.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: manscania
+    name: "МАН-Скания"
+    adapter: manscania
+    base_url: "https://man-scania.ru"
+    region: "Москва"
+    search_url: "https://man-scania.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: truckplast
+    name: "ТракПласт24"
+    adapter: truckplast
+    base_url: "https://truckplast24.ru"
+    region: "Россия"
+    search_url: "https://truckplast24.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: shopae
+    name: "АвтоЭксперт"
+    adapter: shopae
+    base_url: "https://shopae.ru"
+    region: "Нижний Новгород"
+    search_url: "https://shopae.ru/search/?q={article}"
+    enabled: true
+    timeout: 6
+
+  - key: truckmotors
+    name: "ТракМоторс"
+    adapter: truckmotors
+    base_url: "https://truckmotors.ru"
+    region: "Екатеринбург / РФ"
+    search_url: "https://truckmotors.ru/search/?q={article}"
+    enabled: true
+    timeout: 6

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Заказ запчастей по артикулу — ГАЗ, МАЗ, КАМАЗ{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">Свердловская область · Екатеринбург · {{ sites|length }} магазинов</p>
+    <h1>Найдите запчасть по артикулу.<br><span>Закажите по единой лучшей цене.</span></h1>
+    <p class="lead">
+      Введите OEM или артикул детали — система автоматически проверит {{ sites|length }} специализированных
+      поставщиков ГАЗ, МАЗ, КАМАЗ и грузовых иномарок, выберет самое выгодное предложение и покажет итоговую цену для заказа.
+    </p>
+  </div>
+
+  <form id="search-form" class="search-card" action="/search" method="post" autocomplete="off">
+    <label class="field-label" for="article">Артикул / OEM детали</label>
+    <div class="search-row">
+      <input id="article" name="article" type="text" value="{{ article or '' }}"
+             placeholder="Например, 5320-2402010-10" spellcheck="false" required minlength="5">
+      <button type="submit" class="btn-primary">
+        <span class="btn-text">Узнать цену</span>
+        <span class="spinner" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="search-options">
+      <span class="hint">Поиск по {{ sites|length }} поставщикам · Регион: {{ region.name }}</span>
+    </div>
+    <div class="examples">
+      <span>Попробовать:</span>
+      <button type="button" class="chip" data-article="5320-2402010-10">5320-2402010-10</button>
+      <button type="button" class="chip" data-article="740.30-3902001">740.30-3902001</button>
+      <button type="button" class="chip" data-article="5320-3502110-10">5320-3502110-10</button>
+      <button type="button" class="chip" data-article="500A2905410">500A2905410</button>
+    </div>
+  </form>
+</section>
+
+{% if created_order %}
+  {% include "_order_success.html" %}
+{% endif %}
+
+{% if error %}
+<div class="alert alert-error" role="alert">{{ error }}</div>
+{% endif %}
+
+<section id="results" class="results" aria-live="polite">
+  {% if outcome %}
+    {% include "_results.html" %}
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">⌕</div>
+      <h2>Введите артикул, чтобы получить лучшую цену и оформить заказ</h2>
+      <p>Система автоматически сравнивает {{ sites|length }} профильных магазинов запчастей и формирует единую цену для покупки в один клик.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="two-col">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Как работает заказ</h2>
+      <span class="muted">{{ sites|length }} поставщиков в базе</span>
+    </div>
+    <ul class="source-list">
+      <li>
+        <span>1. Автоматический опрос {{ sites|length }} магазинов по OEM-артикулу</span>
+        <span class="muted">онлайн</span>
+      </li>
+      <li>
+        <span>2. Выбор минимальной цены среди точных совпадений</span>
+        <span class="muted">единая цена</span>
+      </li>
+      <li>
+        <span>3. Оформление заявки на сайте без регистрации</span>
+        <span class="muted">1 минута</span>
+      </li>
+      <li>
+        <span>4. Менеджер выкупает деталь напрямую у поставщика</span>
+        <span class="muted">{{ region.city }}</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Недавние артикулы</h2>
+      <span class="muted">быстрый повтор</span>
+    </div>
+    {% if recent %}
+    <ul class="recent-list">
+      {% for run in recent %}
+      <li>
+        <button type="button" class="recent-item" data-article="{{ run.article_input }}">
+          <span class="recent-article">{{ run.article_input }}</span>
+          <span class="recent-meta">проверен {{ run.created_at|dt }}</span>
+        </button>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">История запросов появится после первого поиска.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

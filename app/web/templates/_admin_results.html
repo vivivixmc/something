@@ -1,0 +1,113 @@
+<div class="results-head">
+  <div>
+    <p class="eyebrow">Сводка поставщиков (Админ)</p>
+    <h3 class="results-title">Артикул {{ outcome.article_input }}</h3>
+    <p class="muted">
+      Ключ: <code>{{ outcome.article_norm }}</code>
+      · Ответило: {{ outcome.sites_ok }} / {{ outcome.sites_total }} магазинов
+      · {{ outcome.elapsed_ms }} мс
+    </p>
+  </div>
+  <div class="results-actions">
+    <a class="btn-ghost" href="/history/{{ outcome.article_norm }}">История цен</a>
+    {% if outcome.run_id %}
+    <a class="btn-ghost" href="/export.csv?run_id={{ outcome.run_id }}">Скачать CSV</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if offers %}
+<div class="table-wrap">
+  <table class="offers-table" id="admin-offers-table">
+    <thead>
+      <tr>
+        <th>Поставщик</th>
+        <th>Закуп (поставщик)</th>
+        <th>Цена клиента (+{{ markup_percent }}%)</th>
+        <th>Заработок (+{{ markup_percent }}%)</th>
+        <th>Артикул</th>
+        <th>Позиция</th>
+        <th>Наличие</th>
+        <th>Совпадение</th>
+        <th>Ссылка на поставщика</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for offer in offers %}
+      <tr class="{% if best_offer and offer.site_key == best_offer.site_key and offer.price == best_offer.price and offer.article == best_offer.article %}is-best{% endif %}">
+        <td>
+          <div class="site-cell">
+            <strong>{{ offer.site_name }}</strong>
+            {% if offer.brand %}<span class="muted">{{ offer.brand }}</span>{% endif %}
+          </div>
+        </td>
+        <td class="price-cell">
+          <strong>{{ offer.price|rub }}</strong>
+        </td>
+        <td class="price-cell">
+          <strong>{{ offer.client_price|rub }}</strong>
+        </td>
+        <td class="price-cell">
+          {% if offer.price and offer.price > 0 %}
+            <span class="badge badge-ok">+{{ offer.admin_profit|rub }}</span>
+          {% else %}
+            <span class="muted">—</span>
+          {% endif %}
+        </td>
+        <td><code class="article-code">{{ offer.article or '—' }}</code></td>
+        <td class="title-cell"><span class="offer-title">{{ offer.title }}</span></td>
+        <td>
+          {% if offer.availability %}
+            <span class="badge badge-muted">{{ offer.availability }}</span>
+          {% else %}
+            <span class="muted">—</span>
+          {% endif %}
+        </td>
+        <td>
+          <span class="badge badge-match badge-{{ offer.match_kind }}">
+            {{ offer.match_label }}
+          </span>
+        </td>
+        <td class="actions-cell">
+          <a class="btn-open" href="{{ offer.url|safe_url }}" target="_blank" rel="noopener nofollow">У поставщика ↗</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <h2>По этому артикулу предложений не найдено</h2>
+</div>
+{% endif %}
+
+<details class="sites-details">
+  <summary>Статусы всех магазинов ({{ outcome.sites_total }})</summary>
+  <div class="sites-grid">
+    {% for site in site_stats %}
+    <div class="site-card {% if site.error %}site-fail{% elif site.offers %}site-ok{% else %}site-empty{% endif %}">
+      <div class="site-card-head">
+        <strong>{{ site.site_name }}</strong>
+        <span class="site-status">
+          {% if site.error %}ошибка{% elif site.offers %}ok{% else %}нет{% endif %}
+        </span>
+      </div>
+      <div class="site-card-meta">
+        <span>{{ site.region }}</span>
+        <span>{{ site.elapsed_ms }} мс</span>
+      </div>
+      <div class="site-card-price">
+        {% if site.error %}
+          <span class="error-text">{{ site.error }}</span>
+        {% elif site.min_price %}
+          закуп от {{ site.min_price|rub }} (клиент: {{ site.min_price|client_rub }})
+        {% else %}
+          <span class="muted">нет предложений</span>
+        {% endif %}
+      </div>
+      <div class="site-card-count">{{ site.offers|length }} предл.</div>
+    </div>
+    {% endfor %}
+  </div>
+</details>

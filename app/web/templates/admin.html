@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Админ-панель — Заказы и 50 поставщиков{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Панель администратора · наценка +{{ markup_percent }}%</p>
+    <h1 class="page-title">Входящие заказы и закупка у поставщиков</h1>
+    <p class="muted">
+      При каждом заказе покупателя сюда поступает заявка с расчётом вашей маржи (+{{ markup_percent }}%)
+      и прямой ссылкой на карточку товара у самого выгодного поставщика из {{ sites|length }} магазинов.
+    </p>
+  </div>
+  <div class="results-actions">
+    <a class="btn-ghost" href="/">Открыть витрину клиента</a>
+  </div>
+</section>
+
+<div class="stats-grid">
+  <div class="stat stat-accent">
+    <span class="stat-label">Заработок админов (+{{ markup_percent }}%)</span>
+    <strong class="stat-value">+{{ admin_stats.total_profit|rub }}</strong>
+    <span class="stat-note">чистая маржа по активным заказам</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Новые запросы</span>
+    <strong class="stat-value">{{ admin_stats.new_orders }}</strong>
+    <span class="stat-note">в работе: {{ admin_stats.in_progress_orders }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Всего заказов</span>
+    <strong class="stat-value">{{ admin_stats.total_orders }}</strong>
+    <span class="stat-note">выполнено: {{ admin_stats.done_orders }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Оборот (цены клиентов)</span>
+    <strong class="stat-value">{{ admin_stats.total_revenue|rub }}</strong>
+    <span class="stat-note">закуп у поставщиков: {{ admin_stats.total_supplier|rub }}</span>
+  </div>
+</div>
+
+<section class="admin-orders-section">
+  <div class="table-toolbar">
+    <h2>Запросы на товар от покупателей ({{ orders|length }})</h2>
+    <div class="filter-group" role=" navigation" aria-label="Фильтр заказов по статусу">
+      <a class="filter-btn {% if current_status == 'all' %}is-active{% endif %}" href="/admin?status=all">Все</a>
+      <a class="filter-btn {% if current_status == 'new' %}is-active{% endif %}" href="/admin?status=new">Новые ({{ admin_stats.new_orders }})</a>
+      <a class="filter-btn {% if current_status == 'in_progress' %}is-active{% endif %}" href="/admin?status=in_progress">В работе</a>
+      <a class="filter-btn {% if current_status == 'ordered' %}is-active{% endif %}" href="/admin?status=ordered">Выкуплены</a>
+      <a class="filter-btn {% if current_status == 'done' %}is-active{% endif %}" href="/admin?status=done">Выполнены</a>
+      <a class="filter-btn {% if current_status == 'cancelled' %}is-active{% endif %}" href="/admin?status=cancelled">Отменены</a>
+    </div>
+  </div>
+
+  {% if orders %}
+  <div class="orders-list">
+    {% for order in orders %}
+    <article class="order-card order-status-{{ order.status }}" id="order-{{ order.id }}">
+      <div class="order-card-head">
+        <div class="order-head-left">
+          <span class="order-id">Заказ #{{ order.id }}</span>
+          <span class="badge badge-status-{{ order.status }}">{{ order.status|status_label }}</span>
+          <span class="muted">{{ order.created_at|dt }}</span>
+        </div>
+        <div class="order-status-actions">
+          {% for st_key, st_label in status_labels.items() %}
+            {% if st_key != order.status %}
+            <form action="/admin/orders/{{ order.id }}/status" method="post" class="inline-form">
+              <input type="hidden" name="status" value="{{ st_key }}">
+              <input type="hidden" name="redirect_status" value="{{ current_status }}">
+              <button type="submit" class="btn-status-mini">{{ st_label }}</button>
+            </form>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="order-card-grid">
+        <div class="order-col">
+          <span class="order-col-label">Запчасть</span>
+          <strong class="order-part-title">{{ order.title }}</strong>
+          <div class="order-part-meta">
+            <span>Артикул: <code>{{ order.article_found or order.article_requested }}</code></span>
+            {% if order.brand %}<span>· Бренд: <strong>{{ order.brand }}</strong></span>{% endif %}
+            {% if order.availability %}<span>· {{ order.availability }}</span>{% endif %}
+          </div>
+          <div class="order-qty-badge">Количество: <strong>{{ order.quantity }} шт.</strong></div>
+        </div>
+
+        <div class="order-col">
+          <span class="order-col-label">Покупатель</span>
+          <strong>{{ order.customer_name }}</strong>
+          <div class="order-customer-phone">
+            <a href="tel:{{ order.customer_phone }}">{{ order.customer_phone }}</a>
+          </div>
+          <div class="muted">{{ order.region }}</div>
+          {% if order.customer_comment %}
+            <div class="order-comment">«{{ order.customer_comment }}»</div>
+          {% endif %}
+        </div>
+
+        <div class="order-col order-finance-col">
+          <span class="order-col-label">Экономика заказа</span>
+          <div class="finance-row">
+            <span class="muted">Закуп у поставщика:</span>
+            <span>{{ order.supplier_price|rub }} × {{ order.quantity }} = <strong>{{ order.total_supplier_price|rub }}</strong></span>
+          </div>
+          <div class="finance-row">
+            <span class="muted">Цена клиента (+{{ order.markup_percent }}%):</span>
+            <span>{{ order.client_price|rub }} × {{ order.quantity }} = <strong>{{ order.total_client_price|rub }}</strong></span>
+          </div>
+          <div class="finance-row finance-profit">
+            <span>Ваш заработок (+{{ order.markup_percent }}%):</span>
+            <strong>+{{ order.admin_profit|rub }}</strong>
+          </div>
+        </div>
+
+        <div class="order-col order-supplier-col">
+          <span class="order-col-label">Поставщик для выкупа</span>
+          <strong class="supplier-name">{{ order.site_name }}</strong>
+          <a class="btn-primary btn-supplier-link"
+             href="{{ order.supplier_url|safe_url }}"
+             target="_blank" rel="noopener nofollow">
+            Перейти к поставщику ↗
+          </a>
+          {% if order.alternatives %}
+          <details class="alternatives-details">
+            <summary>Резервные поставщики ({{ order.alternatives|length }})</summary>
+            <ul class="alternatives-list">
+              {% for alt in order.alternatives %}
+              <li>
+                <div>
+                  <strong>{{ alt.site_name }}</strong>
+                  <span class="muted">закуп {{ alt.supplier_price|rub }}</span>
+                </div>
+                <a href="{{ alt.url|safe_url }}" target="_blank" rel="noopener nofollow">Открыть ↗</a>
+              </li>
+              {% endfor %}
+            </ul>
+          </details>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📦</div>
+    <h2>Заказов в этой категории пока нет</h2>
+    <p>Когда покупатель оформит заказ на <a href="/">витрине</a>, здесь сразу появится карточка заказа с прямой ссылкой на поставщика.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="admin-compare-section">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Прямая проверка всех {{ sites|length }} поставщиков (режим администратора)</h2>
+      <span class="muted">видны закупочные цены, наценка +{{ markup_percent }}% и ссылки на магазины</span>
+    </div>
+    <form id="admin-search-form" class="admin-search-bar" action="/admin/search" method="post" autocomplete="off">
+      <div class="search-row">
+        <input id="admin-article" name="article" type="text" value="{{ article or '' }}"
+               placeholder="Введите артикул (например, 5320-3502110-10)" required minlength="5">
+        <button type="submit" class="btn-primary">
+          <span class="btn-text">Проверить 50 магазинов</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+      </div>
+    </form>
+
+    <div id="admin-results" class="results">
+      {% if outcome %}
+        {% include "_admin_results.html" %}
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
