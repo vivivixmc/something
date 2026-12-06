@@ -240,9 +240,42 @@ def test_catalog_vin_prefill_and_category_search(monkeypatch):
     assert calls["vehicle"] == "КАМАЗ 5320"
     assert "КАМАЗ 5320" in resp.text
 
-def test_vin_in_article_field_redirects_to_catalog():
+def test_vin_in_article_field_redirects_to_catalog(monkeypatch):
+    async def fake_run_search(article, region=None, vehicle=None):
+        return SearchOutcome(
+            article_input=article,
+            article_norm=article,
+            region="Свердловская область",
+            results=[],
+        )
+
+    monkeypatch.setattr("app.main.run_search", fake_run_search)
+
     with TestClient(app) as client:
         resp = client.post("/search?partial=1", data={"article": "YE13B2010AB088394"})
     assert resp.status_code == 200
     assert "/catalog" in str(resp.url)
     assert "Van Hool" in resp.text
+
+
+def test_catalog_vin_without_category_searches_vehicle(monkeypatch):
+    calls = {}
+
+    async def fake_run_search(article, region=None, vehicle=None):
+        calls["article"] = article
+        calls["vehicle"] = vehicle
+        return SearchOutcome(
+            article_input=article,
+            article_norm=article,
+            region="Свердловская область",
+            results=[],
+        )
+
+    monkeypatch.setattr("app.main.run_search", fake_run_search)
+
+    with TestClient(app) as client:
+        resp = client.get("/catalog?vin=Y3M64220820001202")
+
+    assert resp.status_code == 200
+    assert calls["article"] == "МАЗ"
+    assert calls["vehicle"] == "МАЗ 6422"

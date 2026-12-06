@@ -62,3 +62,30 @@ def test_enrich_keywords_vehicle_filter():
     ]
     kept = _enrich_keywords(offers, "патрубок", vehicle="КАМАЗ 5320")
     assert [o.site_name for o in kept] == ["A"]
+
+
+def test_enrich_keywords_vehicle_prefers_exact_model():
+    offers = [
+        _offer("Патрубок МАЗ 6422", site="A"),
+        _offer("Патрубок МАЗ 5335", site="B"),
+    ]
+    kept = _enrich_keywords(offers, "патрубок", vehicle="МАЗ 6422")
+    assert [o.site_name for o in kept] == ["A"]
+
+
+def test_enrich_keywords_vehicle_falls_back_to_make():
+    offers = [
+        _offer("Патрубок радиатора МАЗ", site="A"),
+        _offer("Патрубок радиатора КАМАЗ", site="B"),
+    ]
+    kept = _enrich_keywords(offers, "патрубок", vehicle="МАЗ 6422")
+    assert [o.site_name for o in kept] == ["A"]
+
+
+def test_enrich_keywords_vehicle_alias():
+    offers = [
+        _offer("Патрубок ВОЛЬВО FH", site="A"),
+        _offer("Патрубок КАМАЗ", site="B"),
+    ]
+    kept = _enrich_keywords(offers, "патрубок", vehicle="Volvo")
+    assert [o.site_name for o in kept] == ["A"]

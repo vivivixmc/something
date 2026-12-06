@@ -234,11 +234,13 @@ async def catalog(
     vin_value = (vin or "").strip().upper()
     vin_info = decode_vin(vin_value) if is_vin(vin_value) else None
     if vin_info and vin_info.make:
-        make = make or vin_info.make
-        model = model or vin_info.model
+        make = vin_info.make
+        model = vin_info.model
     vehicle_makes = {name: list(models) for name, models in VEHICLE_MAKES.items()}
-    if vin_info and vin_info.make and vin_info.model and vin_info.model not in vehicle_makes.get(vin_info.make, []):
-        vehicle_makes.setdefault(vin_info.make, []).insert(0, vin_info.model)
+    if vin_info and vin_info.make:
+        models = vehicle_makes.setdefault(vin_info.make, [])
+        if vin_info.model and vin_info.model not in models:
+            models.insert(0, vin_info.model)
     context = _base_context(request)
     context.update(
         {
@@ -252,11 +254,15 @@ async def catalog(
         }
     )
     phrase = category_phrase(category)
-    if phrase:
-        vehicle = f"{make} {model}".strip() or None
-        outcome = await run_search(phrase, None, vehicle)
+    vehicle = f"{make} {model}".strip() or None
+    query = phrase
+    if not query and vin_info and vehicle:
+        # По VIN без категории: ищем всё по машине, приоритет у точной модели.
+        query = make or vehicle
+    if query:
+        outcome = await run_search(query, None, vehicle)
         context.update(_outcome_context(outcome))
-        context["article"] = phrase
+        context["article"] = query
     return templates.TemplateResponse(request, "catalog.html", context)
 
 
@@ -277,8 +283,8 @@ async def search(
         cleaned = ""
     vin_info = decode_vin(vin_value) if is_vin(vin_value) else None
     if vin_info and vin_info.make:
-        vehicle_make = vehicle_make or vin_info.make
-        vehicle_model = vehicle_model or vin_info.model
+        vehicle_make = vin_info.make
+        vehicle_model = vin_info.model
     if not cleaned and vin_info:
         return RedirectResponse(f"/catalog?vin={vin_value}", status_code=303)
     if _query_too_short(cleaned):

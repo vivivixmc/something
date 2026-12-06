@@ -30,6 +30,11 @@ def test_decode_maz_user_example():
     assert info.year == 2002
 
 
+def test_decode_volvo():
+    info = decode_vin("YV2A4B2A9VA272032")
+    assert info.make == "Volvo"
+
+
 def test_decode_gaz():
     info = decode_vin("X96AA0000C1234567")
     assert info.make == "ГАЗ"

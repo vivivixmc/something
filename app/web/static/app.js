@@ -94,6 +94,7 @@
       return;
     }
     if (vin && article.length < 3) {
+      setLoading(form, results, true);
       window.location.href = "/catalog?vin=" + encodeURIComponent(vin.toUpperCase());
       return;
     }
@@ -162,6 +163,13 @@
   }
   if (adminForm) {
     adminForm.addEventListener("submit", submitAdminSearch);
+  }
+
+  const catalogForm = document.getElementById("catalog-form");
+  if (catalogForm) {
+    catalogForm.addEventListener("submit", function () {
+      setLoading(catalogForm, null, true);
+    });
   }
 
   document.addEventListener("submit", async function (event) {

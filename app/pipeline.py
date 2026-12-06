@@ -20,6 +20,7 @@ from .models import Order as OrderModel
 from .models import PriceSnapshot, SearchRun
 from .normalize import calc_admin_profit, calc_client_price, clean_article, normalize_article, normalize_text
 from .schemas import RawOffer, SearchOutcome, SiteResult
+from .vehicles import VEHICLE_ALIASES
 
 logger = logging.getLogger(__name__)
 
@@ -49,19 +50,27 @@ def keyword_tokens(query: str) -> list[str]:
 
 def _token_matches(token: str, haystack: str) -> bool:
     # Простое усечение окончаний: «колодки» -> «колод», «тормозная» -> «тормо».
+    # Начало слова обязательно, чтобы «маз» не находился внутри «камаз».
     stem = token if len(token) <= 5 else token[:5]
-    return stem in haystack
+    return re.search(r"(?<![0-9a-zа-яё])" + re.escape(stem), haystack) is not None
+
+
+def _vehicle_token_matches(token: str, haystack: str) -> bool:
+    variants = (token, *VEHICLE_ALIASES.get(token, []))
+    return any(_token_matches(variant, haystack) for variant in variants)
 
 
 def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = None) -> list[RawOffer]:
-    """Оставляет предложения, в названии которых есть слова запроса (и машины, если задана)."""
+    """Оставляет предложения со словами запроса; машина фильтрует строго, а если ничего не осталось — мягко."""
     tokens = keyword_tokens(query)
     vehicle_tokens = keyword_tokens(vehicle) if vehicle else []
     if not tokens:
         return offers
     needed = len(tokens) if len(tokens) <= 3 else (len(tokens) + 1) // 2
     total = len(tokens) + len(vehicle_tokens)
-    kept: list[RawOffer] = []
+
+    strict: list[tuple[RawOffer, int, int]] = []
+    loose: list[tuple[RawOffer, int, int]] = []
     for offer in offers:
         haystack = normalize_text(
             " ".join(filter(None, [offer.title, offer.brand or "", offer.article]))
@@ -69,9 +78,15 @@ def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = N
         matched = sum(1 for token in tokens if _token_matches(token, haystack))
         if matched < needed:
             continue
-        vehicle_matched = sum(1 for token in vehicle_tokens if _token_matches(token, haystack))
-        if vehicle_tokens and vehicle_matched < len(vehicle_tokens):
-            continue
+        vehicle_matched = sum(1 for token in vehicle_tokens if _vehicle_token_matches(token, haystack))
+        item = (offer, matched, vehicle_matched)
+        if not vehicle_tokens or vehicle_matched >= len(vehicle_tokens):
+            strict.append(item)
+        elif vehicle_matched >= 1:
+            loose.append(item)
+    chosen = strict or loose
+    kept: list[RawOffer] = []
+    for offer, matched, vehicle_matched in chosen:
         offer.match_kind = "keyword"
         offer.match_score = int((matched + vehicle_matched) * 100 / total)
         offer.match_label = "по словам"
