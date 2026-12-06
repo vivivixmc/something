@@ -161,11 +161,33 @@
     <form id="admin-search-form" class="admin-search-bar" action="/admin/search" method="post" autocomplete="off">
       <div class="search-row">
         <input id="admin-article" name="article" type="text" value="{{ article or '' }}"
-               placeholder="Введите артикул (например, 5320-3502110-10)" required minlength="5">
+               placeholder="Артикул, ключевые слова или VIN" minlength="3">
         <button type="submit" class="btn-primary">
           <span class="btn-text">Проверить 50 магазинов</span>
           <span class="spinner" aria-hidden="true"></span>
         </button>
+      </div>
+      <div class="search-filters">
+        <div class="form-field">
+          <label class="field-label" for="admin-vehicle-make">Машина</label>
+          <select id="admin-vehicle-make" name="vehicle_make">
+            <option value="">Любая</option>
+            {% for make in vehicle_makes %}<option value="{{ make }}">{{ make }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="admin-vehicle-model">Модель</label>
+          <select id="admin-vehicle-model" name="vehicle_model" disabled>
+            <option value="">Любая</option>
+            {% for make, models in vehicle_makes.items() %}
+              {% for model in models %}<option value="{{ model }}" data-make="{{ make }}" hidden>{{ model }}</option>{% endfor %}
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="field-label" for="admin-vin">VIN (необязательно) — подставит машину и модель</label>
+        <input id="admin-vin" name="vin" type="text" maxlength="17" placeholder="Например, XTC53200001234567" spellcheck="false">
       </div>
     </form>
 

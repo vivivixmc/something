@@ -131,9 +131,17 @@
     if (event) event.preventDefault();
     if (!adminForm || !adminArticleInput) return;
     const article = adminArticleInput.value.trim();
-    if (article.length < 3) {
-      showError(adminResults, "Введите артикул, OEM-номер или ключевые слова (минимум 3 символа).");
+    const adminVinInput = document.getElementById("admin-vin");
+    const vinRaw = adminVinInput ? adminVinInput.value.trim() : "";
+    const vin = vinRaw || (/^[A-HJ-NPR-Z0-9]{17}$/i.test(article) ? article : "");
+    if (article.length < 3 && !vin) {
+      showError(adminResults, "Введите артикул, OEM-номер, ключевые слова или VIN (17 символов).");
       adminArticleInput.focus();
+      return;
+    }
+    if (vin && article.length < 3) {
+      setLoading(adminForm, adminResults, true);
+      window.location.href = "/catalog?vin=" + encodeURIComponent(vin.toUpperCase());
       return;
     }
 
@@ -255,26 +263,29 @@
     }
   });
 
-  const makeSelect = document.getElementById("vehicle-make");
-  const modelSelect = document.getElementById("vehicle-model");
-
-  function syncModels() {
+  function bindVehicleSelects(makeId, modelId) {
+    const makeSelect = document.getElementById(makeId);
+    const modelSelect = document.getElementById(modelId);
     if (!makeSelect || !modelSelect) return;
-    const make = makeSelect.value;
-    modelSelect.disabled = !make;
-    Array.prototype.forEach.call(modelSelect.options, function (opt) {
-      if (!opt.value) return;
-      opt.hidden = Boolean(make) && opt.getAttribute("data-make") !== make;
-    });
-    if (modelSelect.selectedOptions[0] && modelSelect.selectedOptions[0].hidden) {
-      modelSelect.value = "";
-    }
-  }
 
-  if (makeSelect && modelSelect) {
+    function syncModels() {
+      const make = makeSelect.value;
+      modelSelect.disabled = !make;
+      Array.prototype.forEach.call(modelSelect.options, function (opt) {
+        if (!opt.value) return;
+        opt.hidden = Boolean(make) && opt.getAttribute("data-make") !== make;
+      });
+      if (modelSelect.selectedOptions[0] && modelSelect.selectedOptions[0].hidden) {
+        modelSelect.value = "";
+      }
+    }
+
     makeSelect.addEventListener("change", syncModels);
     syncModels();
   }
+
+  bindVehicleSelects("vehicle-make", "vehicle-model");
+  bindVehicleSelects("admin-vehicle-make", "admin-vehicle-model");
 
   updateOrderTotal();
   initPagedLists();

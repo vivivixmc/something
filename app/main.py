@@ -371,11 +371,24 @@ async def admin_dashboard(
 @app.post("/admin/search", response_class=HTMLResponse)
 async def admin_search(
     request: Request,
-    article: str = Form(...),
+    article: str = Form(""),
     region: str = Form(""),
+    vehicle_make: str = Form(""),
+    vehicle_model: str = Form(""),
+    vin: str = Form(""),
     partial: int = Query(0),
 ):
     cleaned = clean_article(article)
+    vin_value = (vin or "").strip().upper()
+    if not vin_value and is_vin(cleaned):
+        vin_value = cleaned.upper()
+        cleaned = ""
+    vin_info = decode_vin(vin_value) if is_vin(vin_value) else None
+    if vin_info and vin_info.make:
+        vehicle_make = vin_info.make
+        vehicle_model = vin_info.model
+    if not cleaned and vin_info:
+        return RedirectResponse(f"/catalog?vin={vin_value}", status_code=303)
     if _query_too_short(cleaned):
         message = "Введите артикул, OEM-номер или ключевые слова (например, «тормозные колодки»)."
         if partial:
@@ -384,7 +397,8 @@ async def admin_search(
             return templates.TemplateResponse(request, "_error.html", context)
         return RedirectResponse(f"/admin?error={message}", status_code=303)
 
-    outcome = await run_search(cleaned, region or None)
+    vehicle = " ".join(part for part in (vehicle_make, vehicle_model) if part).strip()
+    outcome = await run_search(cleaned, region or None, vehicle or None)
     context = _base_context(request)
     context.update(_outcome_context(outcome))
     context["article"] = cleaned
