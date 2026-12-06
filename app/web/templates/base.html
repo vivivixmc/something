@@ -21,6 +21,9 @@
         <a class="nav-pill {% if request.url.path == '/' or request.url.path == '/search' %}is-active{% endif %}" href="/">
           Витрина покупателя
         </a>
+        <a class="nav-pill {% if request.url.path.startswith('/catalog') %}is-active{% endif %}" href="/catalog">
+          Каталог по машине
+        </a>
         <a class="nav-pill nav-pill-admin {% if request.url.path.startswith('/admin') %}is-active{% endif %}" href="/admin">
           Админ-панель
           {% if admin_stats and admin_stats.new_orders %}

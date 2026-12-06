@@ -668,3 +668,29 @@ main.container { padding: 34px 0 40px; }
   .examples > span { width: 100%; }
   .order-card-grid { grid-template-columns: 1fr; }
 }
+
+.pager-more {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 4px;
+}
+
+.search-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.search-filters select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #d5dbe2;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+}
+[hidden] {
+  display: none !important;
+}

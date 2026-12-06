@@ -28,7 +28,7 @@ def test_short_article_returns_validation_error():
     with TestClient(app) as client:
         response = client.post("/search?partial=1", data={"article": "123"})
     assert response.status_code == 200
-    assert "минимум 5 символов" in response.text
+    assert "Введите артикул, OEM-номер или ключевые слова" in response.text
 
 
 def test_search_outcome_sorts_offers_globally_and_csv_exports_sorted():
@@ -173,7 +173,9 @@ def test_user_single_price_markup_and_admin_order_flow(monkeypatch):
     )
     fake_outcome.run_id = _persist(fake_outcome)
 
-    async def fake_run_search(_article: str, _region: str | None = None) -> SearchOutcome:
+    async def fake_run_search(
+        _article: str, _region: str | None = None, _vehicle: str | None = None
+    ) -> SearchOutcome:
         return fake_outcome
 
     monkeypatch.setattr("app.main.run_search", fake_run_search)
@@ -214,3 +216,33 @@ def test_user_single_price_markup_and_admin_order_flow(monkeypatch):
         assert "+750 ₽" in admin_resp.text
 
 
+
+def test_catalog_vin_prefill_and_category_search(monkeypatch):
+    calls = {}
+
+    async def fake_run_search(article, region=None, vehicle=None):
+        calls["article"] = article
+        calls["vehicle"] = vehicle
+        return SearchOutcome(
+            article_input=article,
+            article_norm=article,
+            region="Свердловская область",
+            results=[],
+        )
+
+    monkeypatch.setattr("app.main.run_search", fake_run_search)
+
+    with TestClient(app) as client:
+        resp = client.get("/catalog?vin=XTC532000A1234567&category=brake_pads")
+
+    assert resp.status_code == 200
+    assert calls["article"] == "тормозные колодки"
+    assert calls["vehicle"] == "КАМАЗ 5320"
+    assert "КАМАЗ 5320" in resp.text
+
+def test_vin_in_article_field_redirects_to_catalog():
+    with TestClient(app) as client:
+        resp = client.post("/search?partial=1", data={"article": "YE13B2010AB088394"})
+    assert resp.status_code == 200
+    assert "/catalog" in str(resp.url)
+    assert "Van Hool" in resp.text

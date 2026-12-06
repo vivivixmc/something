@@ -17,6 +17,7 @@
 </div>
 
 {% if offers %}
+<div data-page-size="20">
 <div class="table-wrap">
   <table class="offers-table" id="admin-offers-table">
     <thead>
@@ -34,7 +35,7 @@
     </thead>
     <tbody>
       {% for offer in offers %}
-      <tr class="{% if best_offer and offer.site_key == best_offer.site_key and offer.price == best_offer.price and offer.article == best_offer.article %}is-best{% endif %}">
+      <tr data-page-row class="{% if best_offer and offer.site_key == best_offer.site_key and offer.price == best_offer.price and offer.article == best_offer.article %}is-best{% endif %}">
         <td>
           <div class="site-cell">
             <strong>{{ offer.site_name }}</strong>
@@ -75,6 +76,11 @@
       {% endfor %}
     </tbody>
   </table>
+</div>
+<div class="pager-more">
+  <button type="button" class="btn-ghost" data-show-more hidden>Показать ещё</button>
+  <span class="muted" data-rows-info></span>
+</div>
 </div>
 {% else %}
 <div class="empty-state">

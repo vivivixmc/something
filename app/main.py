@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import case, select
 
+from .catalog import PART_CATEGORIES, category_phrase
 from .config import BASE_DIR, get_settings, get_sites_config
 from .db import SessionLocal, ensure_db, init_db
 from .models import Offer as OfferModel
@@ -25,10 +26,14 @@ from .pipeline import (
     get_history,
     get_orders,
     get_recent_searches,
+    is_keyword_query,
+    keyword_tokens,
     run_search,
     update_order_status,
 )
 from .schemas import RawOffer, SearchOutcome
+from .vehicles import VEHICLE_MAKES
+from .vin import decode_vin, is_vin
 
 WEB_DIR = BASE_DIR / "app" / "web"
 templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
@@ -106,6 +111,7 @@ def _base_context(request: Request) -> dict:
         "sites": get_sites_config().enabled_sites(),
         "markup_percent": get_settings().markup_percent,
         "admin_stats": stats,
+        "vehicle_makes": VEHICLE_MAKES,
     }
 
 
@@ -126,6 +132,14 @@ def _build_client_variants(offers: list[RawOffer], best: RawOffer | None) -> lis
     return variants[:6]
 
 
+def _query_too_short(query: str) -> bool:
+    """Артикулу нужно минимум 5 значимых символов, ключевым словам — хотя бы одно слово."""
+    cleaned = clean_article(query)
+    if is_keyword_query(cleaned):
+        return not keyword_tokens(cleaned)
+    return len(normalize_article(cleaned)) < 5
+
+
 def _median_price(offers: list[RawOffer]) -> Decimal | None:
     prices = sorted(o.price for o in offers if o.price is not None and o.price > 0)
     if not prices:
@@ -134,6 +148,21 @@ def _median_price(offers: list[RawOffer]) -> Decimal | None:
     if len(prices) % 2:
         return prices[mid]
     return ((prices[mid - 1] + prices[mid]) / 2).quantize(Decimal("0.01"))
+
+
+def _buyer_choices(offers: list[RawOffer]) -> list[RawOffer]:
+    """Уникальные позиции для выбора покупателем: по одной (самой дешёвой) на артикул/название."""
+    seen: set[str] = set()
+    choices: list[RawOffer] = []
+    for offer in offers:
+        if offer.price is None or offer.price <= 0:
+            continue
+        key = normalize_article(offer.article) or offer.title.strip().lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        choices.append(offer)
+    return choices
 
 
 def _outcome_context(outcome: SearchOutcome) -> dict:
@@ -154,11 +183,13 @@ def _outcome_context(outcome: SearchOutcome) -> dict:
     return {
         "outcome": outcome,
         "offers": offers,
+        "is_keyword": is_keyword_query(outcome.article_input),
         "priced_count": len(priced),
         "best_offer": best,
         "median_price": median,
         "client_median_price": client_median,
         "client_variants": _build_client_variants(offers, best),
+        "buyer_choices": _buyer_choices(offers),
         "exact_count": exact,
         "variant_count": variants,
         "analog_count": analogs,
@@ -192,23 +223,74 @@ async def index(
     return templates.TemplateResponse(request, "index.html", context)
 
 
+@app.get("/catalog", response_class=HTMLResponse)
+async def catalog(
+    request: Request,
+    make: str = "",
+    model: str = "",
+    category: str = "",
+    vin: str = "",
+):
+    vin_value = (vin or "").strip().upper()
+    vin_info = decode_vin(vin_value) if is_vin(vin_value) else None
+    if vin_info and vin_info.make:
+        make = make or vin_info.make
+        model = model or vin_info.model
+    vehicle_makes = {name: list(models) for name, models in VEHICLE_MAKES.items()}
+    if vin_info and vin_info.make and vin_info.model and vin_info.model not in vehicle_makes.get(vin_info.make, []):
+        vehicle_makes.setdefault(vin_info.make, []).insert(0, vin_info.model)
+    context = _base_context(request)
+    context.update(
+        {
+            "make": make,
+            "model": model,
+            "category": category,
+            "vin": vin_value,
+            "vin_info": vin_info,
+            "vehicle_makes": vehicle_makes,
+            "part_categories": PART_CATEGORIES,
+        }
+    )
+    phrase = category_phrase(category)
+    if phrase:
+        vehicle = f"{make} {model}".strip() or None
+        outcome = await run_search(phrase, None, vehicle)
+        context.update(_outcome_context(outcome))
+        context["article"] = phrase
+    return templates.TemplateResponse(request, "catalog.html", context)
+
+
 @app.post("/search", response_class=HTMLResponse)
 async def search(
     request: Request,
-    article: str = Form(...),
+    article: str = Form(""),
     region: str = Form(""),
+    vehicle_make: str = Form(""),
+    vehicle_model: str = Form(""),
+    vin: str = Form(""),
     partial: int = Query(0),
 ):
     cleaned = clean_article(article)
-    if len(normalize_article(cleaned)) < 5:
-        message = "Введите артикул или OEM-номер (минимум 5 символов)."
+    vin_value = (vin or "").strip().upper()
+    if not vin_value and is_vin(cleaned):
+        vin_value = cleaned.upper()
+        cleaned = ""
+    vin_info = decode_vin(vin_value) if is_vin(vin_value) else None
+    if vin_info and vin_info.make:
+        vehicle_make = vehicle_make or vin_info.make
+        vehicle_model = vehicle_model or vin_info.model
+    if not cleaned and vin_info:
+        return RedirectResponse(f"/catalog?vin={vin_value}", status_code=303)
+    if _query_too_short(cleaned):
+        message = "Введите артикул, OEM-номер или ключевые слова (например, «тормозные колодки»)."
         if partial:
             context = _base_context(request)
             context.update({"error": message, "article": article})
             return templates.TemplateResponse(request, "_error.html", context)
         return RedirectResponse(f"/?article={cleaned}&error={message}", status_code=303)
 
-    outcome = await run_search(cleaned, region or None)
+    vehicle = " ".join(part for part in (vehicle_make, vehicle_model) if part).strip()
+    outcome = await run_search(cleaned, region or None, vehicle or None)
     context = _base_context(request)
     context.update(_outcome_context(outcome))
     context["article"] = cleaned
@@ -229,6 +311,7 @@ async def place_order(
     offer_id: int | None = Form(None),
     run_id: int | None = Form(None),
     article: str = Form(""),
+    price_mode: str = Form("median"),
     partial: int = Query(0),
 ):
     try:
@@ -241,6 +324,7 @@ async def place_order(
             run_id=run_id,
             article=article,
             markup_percent=get_settings().markup_percent,
+            price_mode=price_mode,
         )
     except ValueError as exc:
         if partial:
@@ -286,8 +370,8 @@ async def admin_search(
     partial: int = Query(0),
 ):
     cleaned = clean_article(article)
-    if len(normalize_article(cleaned)) < 5:
-        message = "Введите артикул или OEM-номер (минимум 5 символов)."
+    if _query_too_short(cleaned):
+        message = "Введите артикул, OEM-номер или ключевые слова (например, «тормозные колодки»)."
         if partial:
             context = _base_context(request)
             context.update({"error": message, "article": article})
@@ -432,11 +516,11 @@ async def export_csv(article: str = "", run_id: int | None = None):
 
 
 @app.get("/api/search")
-async def api_search(article: str):
+async def api_search(article: str, vehicle: str = ""):
     cleaned = clean_article(article)
-    if len(normalize_article(cleaned)) < 5:
-        raise HTTPException(status_code=422, detail="Слишком короткий артикул")
-    outcome = await run_search(cleaned)
+    if _query_too_short(cleaned):
+        raise HTTPException(status_code=422, detail="Слишком короткий запрос")
+    outcome = await run_search(cleaned, None, vehicle or None)
     priced = [o for o in outcome.offers if o.price is not None and o.price > 0]
     exact_priced = [o for o in priced if o.match_kind == "exact"]
     best = min(exact_priced or priced, key=lambda o: o.price) if (exact_priced or priced) else None

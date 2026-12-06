@@ -12,14 +12,36 @@
   </div>
 
   <form id="search-form" class="search-card" action="/search" method="post" autocomplete="off">
-    <label class="field-label" for="article">Артикул / OEM детали</label>
+    <label class="field-label" for="article">Артикул / OEM / ключевые слова</label>
     <div class="search-row">
       <input id="article" name="article" type="text" value="{{ article or '' }}"
-             placeholder="Например, 5320-2402010-10" spellcheck="false" required minlength="5">
+             placeholder="Например, 5320-2402010-10 или тормозные колодки" spellcheck="false" minlength="3">
       <button type="submit" class="btn-primary">
         <span class="btn-text">Узнать цену</span>
         <span class="spinner" aria-hidden="true"></span>
       </button>
+    </div>
+    <div class="search-filters">
+      <div class="form-field">
+        <label class="field-label" for="vehicle-make">Машина</label>
+        <select id="vehicle-make" name="vehicle_make">
+          <option value="">Любая</option>
+          {% for make in vehicle_makes %}<option value="{{ make }}">{{ make }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="field-label" for="vehicle-model">Модель</label>
+        <select id="vehicle-model" name="vehicle_model" disabled>
+          <option value="">Любая</option>
+          {% for make, models in vehicle_makes.items() %}
+            {% for model in models %}<option value="{{ model }}" data-make="{{ make }}" hidden>{{ model }}</option>{% endfor %}
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-field vin-field">
+      <label class="field-label" for="vin">VIN (необязательно) — подставит машину и модель</label>
+      <input id="vin" name="vin" type="text" maxlength="17" placeholder="Например, XTC53200001234567" spellcheck="false">
     </div>
     <div class="search-options">
       <span class="hint">Поиск по {{ sites|length }} поставщикам · Регион: {{ region.name }}</span>
@@ -30,6 +52,7 @@
       <button type="button" class="chip" data-article="740.30-3902001">740.30-3902001</button>
       <button type="button" class="chip" data-article="5320-3502110-10">5320-3502110-10</button>
       <button type="button" class="chip" data-article="500A2905410">500A2905410</button>
+      <button type="button" class="chip" data-article="тормозные колодки">тормозные колодки</button>
     </div>
   </form>
 </section>
@@ -48,7 +71,7 @@
   {% else %}
     <div class="empty-state">
       <div class="empty-icon">⌕</div>
-      <h2>Введите артикул, чтобы получить лучшую цену и оформить заказ</h2>
+      <h2>Введите артикул или название, чтобы получить лучшую цену и оформить заказ</h2>
       <p>Система автоматически сравнивает {{ sites|length }} профильных магазинов запчастей и формирует единую цену для покупки в один клик.</p>
     </div>
   {% endif %}
@@ -62,7 +85,7 @@
     </div>
     <ul class="source-list">
       <li>
-        <span>1. Автоматический опрос {{ sites|length }} магазинов по OEM-артикулу</span>
+        <span>1. Автоматический опрос {{ sites|length }} магазинов по OEM-артикулу или названию</span>
         <span class="muted">онлайн</span>
       </li>
       <li>

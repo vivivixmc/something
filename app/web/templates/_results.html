@@ -1,10 +1,9 @@
 <div class="results-head">
   <div>
-    <p class="eyebrow">Предложение по артикулу</p>
-    <h2 class="results-title">Артикул {{ outcome.article_input }}</h2>
+    <p class="eyebrow">Результаты поиска</p>
+    <h2 class="results-title">{{ outcome.article_input }}</h2>
     <p class="muted">
-      Код детали: <code>{{ outcome.article_norm }}</code>
-      · Регион получения: {{ outcome.region }}
+      {% if not is_keyword %}Код детали: <code>{{ outcome.article_norm }}</code> · {% endif %}Регион получения: {{ outcome.region }}
       · Проверено магазинов: {{ outcome.sites_total }}
     </p>
   </div>
@@ -43,11 +42,39 @@
       </span>
     </div>
 
+    {% if buyer_choices %}
+    <div class="client-variants-block" data-page-size="20">
+      <p class="field-label">Найденные варианты — выберите нужную запчасть:</p>
+      <div class="client-variants-list">
+        {% for var in buyer_choices %}
+        <button type="button" class="variant-choice" data-page-row
+                data-offer-id="{{ var.offer_id or '' }}"
+                data-title="{{ var.title }}"
+                data-article="{{ var.article or outcome.article_input }}"
+                data-brand="{{ var.brand or '' }}"
+                data-price="{{ var.client_price }}"
+                data-price-formatted="{{ var.client_price|rub }}">
+          <span class="variant-choice-main">
+            <strong>{{ var.title[:70] }}</strong>
+            <code>{{ var.article or '—' }}{% if var.brand %} · {{ var.brand }}{% endif %}</code>
+          </span>
+          <strong class="variant-choice-price">{{ var.client_price|rub }}</strong>
+        </button>
+        {% endfor %}
+      </div>
+      <div class="pager-more">
+        <button type="button" class="btn-ghost" data-show-more hidden>Показать ещё</button>
+        <span class="muted" data-rows-info></span>
+      </div>
+    </div>
+    {% endif %}
+
   </div>
 
   <form id="order-form" class="client-order-card" action="/order" method="post">
     <input type="hidden" name="run_id" value="{{ outcome.run_id or '' }}">
     <input type="hidden" name="offer_id" id="order-offer-id" value="{{ best_offer.offer_id or '' }}">
+    <input type="hidden" name="price_mode" id="order-price-mode" value="median">
     <input type="hidden" name="article" value="{{ outcome.article_input }}">
 
     <h3>Оформить заказ</h3>

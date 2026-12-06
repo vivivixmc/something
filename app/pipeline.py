@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 from collections import defaultdict
 from decimal import Decimal
@@ -17,10 +18,66 @@ from .matching import best_article, looks_like_article, match_article, match_ran
 from .models import Offer as OfferModel
 from .models import Order as OrderModel
 from .models import PriceSnapshot, SearchRun
-from .normalize import calc_admin_profit, calc_client_price, normalize_article
+from .normalize import calc_admin_profit, calc_client_price, clean_article, normalize_article, normalize_text
 from .schemas import RawOffer, SearchOutcome, SiteResult
 
 logger = logging.getLogger(__name__)
+
+_WORD_SPLIT_RE = re.compile(r"[^0-9A-Za-zА-Яа-яЁё]+")
+_KEYWORD_STOP_WORDS = {"для", "или", "под", "при", "без", "шт", "штук", "новый", "новая", "новые"}
+
+
+def is_keyword_query(query: str) -> bool:
+    """Поиск по словам (напр. «тормозные колодки») вместо артикула/OEM."""
+    cleaned = clean_article(query)
+    if not cleaned:
+        return False
+    if any(ch.isspace() for ch in cleaned):
+        return True
+    norm = normalize_article(cleaned)
+    return bool(norm) and not any(ch.isdigit() for ch in norm)
+
+
+def keyword_tokens(query: str) -> list[str]:
+    tokens = [
+        token
+        for token in _WORD_SPLIT_RE.split(normalize_text(query))
+        if len(token) >= 3 and token not in _KEYWORD_STOP_WORDS
+    ]
+    return tokens
+
+
+def _token_matches(token: str, haystack: str) -> bool:
+    # Простое усечение окончаний: «колодки» -> «колод», «тормозная» -> «тормо».
+    stem = token if len(token) <= 5 else token[:5]
+    return stem in haystack
+
+
+def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = None) -> list[RawOffer]:
+    """Оставляет предложения, в названии которых есть слова запроса (и машины, если задана)."""
+    tokens = keyword_tokens(query)
+    vehicle_tokens = keyword_tokens(vehicle) if vehicle else []
+    if not tokens:
+        return offers
+    needed = len(tokens) if len(tokens) <= 3 else (len(tokens) + 1) // 2
+    total = len(tokens) + len(vehicle_tokens)
+    kept: list[RawOffer] = []
+    for offer in offers:
+        haystack = normalize_text(
+            " ".join(filter(None, [offer.title, offer.brand or "", offer.article]))
+        )
+        matched = sum(1 for token in tokens if _token_matches(token, haystack))
+        if matched < needed:
+            continue
+        vehicle_matched = sum(1 for token in vehicle_tokens if _token_matches(token, haystack))
+        if vehicle_tokens and vehicle_matched < len(vehicle_tokens):
+            continue
+        offer.match_kind = "keyword"
+        offer.match_score = int((matched + vehicle_matched) * 100 / total)
+        offer.match_label = "по словам"
+        kept.append(offer)
+    kept.sort(key=lambda o: (o.price is None or o.price <= 0, o.price or Decimal("0"), o.site_name))
+    return kept
 
 
 def _friendly_error(exc: BaseException, timeout: float) -> str:
@@ -84,12 +141,14 @@ def _enrich(offers: list[RawOffer], requested: str) -> list[RawOffer]:
     return offers
 
 
-async def run_search(article: str, region: str | None = None) -> SearchOutcome:
+async def run_search(article: str, region: str | None = None, vehicle: str | None = None) -> SearchOutcome:
     started = time.monotonic()
     sites = get_sites_config()
     region_name = region or sites.region.name
     adapters = build_adapters(sites.enabled_sites())
     requested_norm = normalize_article(article)
+    keyword_mode = is_keyword_query(article)
+    shop_query = f"{article} {vehicle}".strip() if (keyword_mode and vehicle) else article
 
     results: list[SiteResult] = []
 
@@ -101,7 +160,7 @@ async def run_search(article: str, region: str | None = None) -> SearchOutcome:
                 site_started = time.monotonic()
                 timeout = adapter.config.timeout
                 try:
-                    offers = await asyncio.wait_for(adapter.search(http, article), timeout=timeout + 2)
+                    offers = await asyncio.wait_for(adapter.search(http, shop_query), timeout=timeout + 2)
                     return SiteResult(
                         site_key=adapter.key,
                         site_name=adapter.name,
@@ -124,7 +183,11 @@ async def run_search(article: str, region: str | None = None) -> SearchOutcome:
     all_offers: list[RawOffer] = []
     for result in results:
         all_offers.extend(result.offers)
-    all_offers = _enrich(_dedupe(all_offers), article)
+    deduped = _dedupe(all_offers)
+    if keyword_mode:
+        all_offers = _enrich_keywords(deduped, article, vehicle=vehicle)
+    else:
+        all_offers = _enrich(deduped, article)
 
     # Разложить обогащённые предложения обратно по сайтам, чтобы статусы были точными.
     by_site: dict[str, list[RawOffer]] = defaultdict(list)
@@ -236,6 +299,7 @@ def create_order(
     run_id: int | None = None,
     article: str = "",
     markup_percent: int = 10,
+    price_mode: str = "median",
 ) -> OrderModel:
     """Создаёт заказ покупателя с наценкой +10% и привязывает поставщика и прямую ссылку."""
     ensure_db()
@@ -271,7 +335,7 @@ def create_order(
 
         supplier_price = Decimal(str(chosen_offer.price or "0")).quantize(Decimal("0.01"))
         price_base = supplier_price
-        if run_id is not None and priced_offers:
+        if price_mode != "offer" and run_id is not None and priced_offers:
             prices = sorted(o.price for o in priced_offers)
             mid = len(prices) // 2
             median = prices[mid] if len(prices) % 2 else (prices[mid - 1] + prices[mid]) / 2
