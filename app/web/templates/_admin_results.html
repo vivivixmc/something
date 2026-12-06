@@ -24,8 +24,6 @@
       <tr>
         <th>Поставщик</th>
         <th>Закуп (поставщик)</th>
-        <th>Цена клиента (+{{ markup_percent }}%)</th>
-        <th>Заработок (+{{ markup_percent }}%)</th>
         <th>Артикул</th>
         <th>Позиция</th>
         <th>Наличие</th>
@@ -44,16 +42,6 @@
         </td>
         <td class="price-cell">
           <strong>{{ offer.price|rub }}</strong>
-        </td>
-        <td class="price-cell">
-          <strong>{{ offer.client_price|rub }}</strong>
-        </td>
-        <td class="price-cell">
-          {% if offer.price and offer.price > 0 %}
-            <span class="badge badge-ok">+{{ offer.admin_profit|rub }}</span>
-          {% else %}
-            <span class="muted">—</span>
-          {% endif %}
         </td>
         <td><code class="article-code">{{ offer.article or '—' }}</code></td>
         <td class="title-cell"><span class="offer-title">{{ offer.title }}</span></td>
@@ -107,7 +95,7 @@
         {% if site.error %}
           <span class="error-text">{{ site.error }}</span>
         {% elif site.min_price %}
-          закуп от {{ site.min_price|rub }} (клиент: {{ site.min_price|client_rub }})
+          закуп от {{ site.min_price|rub }}
         {% else %}
           <span class="muted">нет предложений</span>
         {% endif %}
