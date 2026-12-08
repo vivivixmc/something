@@ -219,3 +219,12 @@ def test_cover_image_and_json_image():
     assert adapter.json_image(["https://cdn.example.com/b.png"]) == "https://cdn.example.com/b.png"
     assert adapter.cover_image(None) == ""
     assert adapter.json_image(None) == ""
+    # Логотипы и заглушки вместо фото запчасти не показываем.
+    logo_then_part = parse_html(
+        '<div class="c"><img src="/img/logo.png"><img data-src="/img/part2.jpg"></div>'
+    ).css_first(".c")
+    assert adapter.cover_image(logo_then_part) == "https://example.com/img/part2.jpg"
+    no_photo = parse_html('<div class="c"><img src="/static/no_photo.png"></div>').css_first(".c")
+    assert adapter.cover_image(no_photo) == ""
+    assert adapter.json_image("https://cdn.example.com/logo.svg") == ""
+    assert adapter.json_image("https://cdn.example.com/placeholder.png") == ""

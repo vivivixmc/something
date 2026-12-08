@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import re
 from abc import ABC, abstractmethod
-from urllib.parse import quote, urljoin
+from urllib.parse import quote, urljoin, urlparse
 
 from selectolax.lexbor import LexborHTMLParser
 
@@ -9,6 +10,21 @@ from ..config import SiteConfig
 from ..http_client import HttpClient
 from ..normalize import clean_article
 from ..schemas import RawOffer
+
+# Картинки-заглушки и логотипы поставщиков вместо фото запчасти.
+_PLACEHOLDER_IMAGE_RE = re.compile(
+    r"(logo|no[-_]?(image|photo|picture)|placeholder|nophoto|stub|blank|spacer|transparent|1x1|pixel)",
+    re.IGNORECASE,
+)
+
+
+def _is_placeholder_image(url: str) -> bool:
+    if not url:
+        return True
+    path = urlparse(url).path
+    if path.lower().endswith(".svg"):
+        return True
+    return bool(_PLACEHOLDER_IMAGE_RE.search(path))
 
 
 def parse_html(html: str) -> LexborHTMLParser:
@@ -77,28 +93,29 @@ class BaseAdapter(ABC):
         return urljoin(self.base_url + "/", value)
 
     def cover_image(self, card: object | None) -> str:
-        """Ссылка на картинку товара из карточки каталога."""
+        """Ссылка на картинку товара из карточки каталога (без логотипов и заглушек)."""
         if card is None:
             return ""
-        for selector in ("img[src]", "img[data-src]", "img[data-original]", "img[data-lazy]", "img"):
-            node = card.css_first(selector)  # type: ignore[attr-defined]
-            if node is None:
-                continue
+        for node in card.css("img"):  # type: ignore[attr-defined]
             for attr in ("src", "data-src", "data-original", "data-lazy"):
                 src = attr_of(node, attr)
-                if src:
-                    return self.absolute_url(src.split()[0])
+                if not src:
+                    continue
+                absolute = self.absolute_url(src.split()[0])
+                if absolute and not _is_placeholder_image(absolute):
+                    return absolute
         return ""
 
     def json_image(self, value: object) -> str:
         """Картинка из JSON-LD/API: строка, список или объект."""
+        image = ""
         if isinstance(value, str):
-            return self.absolute_url(value)
-        if isinstance(value, list) and value:
-            return self.json_image(value[0])
-        if isinstance(value, dict):
-            return self.json_image(value.get("url") or value.get("contentUrl"))
-        return ""
+            image = self.absolute_url(value)
+        elif isinstance(value, list) and value:
+            image = self.json_image(value[0])
+        elif isinstance(value, dict):
+            image = self.json_image(value.get("url") or value.get("contentUrl"))
+        return "" if _is_placeholder_image(image) else image
 
     def search_url(self, article: str) -> str:
         if not self.config.search_url:
