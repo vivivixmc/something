@@ -48,7 +48,6 @@ class Offer(Base):
     brand: Mapped[str | None] = mapped_column(String(128), nullable=True)
     availability: Mapped[str | None] = mapped_column(String(64), nullable=True)
     delivery: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    image: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     match_kind: Mapped[str] = mapped_column(String(32), default="related")
     match_score: Mapped[int] = mapped_column(Integer, default=0)
     raw_json: Mapped[str] = mapped_column(Text, default="{}")

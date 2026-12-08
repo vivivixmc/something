@@ -39,7 +39,6 @@ class AutooptAdapter(BaseAdapter):
                     brand=brand,
                     availability="В наличии" if quantity > 0 else "Под заказ",
                     delivery=f"{delivery} дн." if delivery else None,
-                    image=self.cover_image(card),
                     raw={"code": code, "quantity": quantity},
                 )
             )

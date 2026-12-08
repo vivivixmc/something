@@ -65,7 +65,6 @@ class OpexAdapter(BaseAdapter):
                     brand=brands[0] if brands else None,
                     availability="В наличии" if available else "Под заказ",
                     delivery=f"{min(periods)} дн." if periods else None,
-                    image=self.cover_image(section),
                     raw={"rows": len(rows), "header": header},
                 )
             )

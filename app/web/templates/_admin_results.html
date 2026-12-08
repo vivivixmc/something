@@ -30,7 +30,6 @@
     <thead>
       <tr>
         <th>Поставщик</th>
-        <th>Фото</th>
         <th>Закуп (поставщик)</th>
         <th>Артикул</th>
         <th>Позиция</th>
@@ -47,13 +46,6 @@
             <strong>{{ offer.site_name }}</strong>
             {% if offer.brand %}<span class="muted">{{ offer.brand }}</span>{% endif %}
           </div>
-        </td>
-        <td class="photo-cell">
-          {% if offer.image %}
-            <img class="offer-thumb" src="{{ offer.image }}" alt="" loading="lazy" onerror="this.style.display='none'">
-          {% else %}
-            <span class="muted">—</span>
-          {% endif %}
         </td>
         <td class="price-cell">
           <strong>{{ offer.price|rub }}</strong>

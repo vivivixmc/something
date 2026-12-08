@@ -33,7 +33,6 @@ class KamarikAdapter(BaseAdapter):
                     url=self.url(href) if href else "",
                     brand=brand or None,
                     availability=availability,
-                    image=self.cover_image(card),
                     raw={"stock": stock},
                 )
             )

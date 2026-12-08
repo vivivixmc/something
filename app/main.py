@@ -593,7 +593,6 @@ async def api_search(article: str, vehicle: str = ""):
                     "brand": o.brand,
                     "availability": o.availability,
                     "delivery": o.delivery,
-                    "image": o.image,
                     "match": o.match_kind,
                     "match_score": o.match_score,
                 }
