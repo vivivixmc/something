@@ -60,6 +60,16 @@ def _vehicle_token_matches(token: str, haystack: str) -> bool:
     return any(_token_matches(variant, haystack) for variant in variants)
 
 
+def _head_token_match(tokens: list[str], haystack: str) -> bool:
+    """Деталь названа в начале заголовка: «Компрессор ...», а не «Кольцо ... компрессора»."""
+    for token in tokens:
+        stem = token if len(token) <= 5 else token[:5]
+        match = re.search(r"(?<![0-9a-zа-яё])" + re.escape(stem), haystack)
+        if match and match.start() <= 2:
+            return True
+    return False
+
+
 def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = None) -> list[RawOffer]:
     """Оставляет предложения со словами запроса; машина фильтрует строго, а если ничего не осталось — мягко."""
     tokens = keyword_tokens(query)
@@ -69,8 +79,8 @@ def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = N
     needed = len(tokens) if len(tokens) <= 3 else (len(tokens) + 1) // 2
     total = len(tokens) + len(vehicle_tokens)
 
-    strict: list[tuple[RawOffer, int, int]] = []
-    loose: list[tuple[RawOffer, int, int]] = []
+    strict: list[tuple[RawOffer, int, int, str]] = []
+    loose: list[tuple[RawOffer, int, int, str]] = []
     for offer in offers:
         haystack = normalize_text(
             " ".join(filter(None, [offer.title, offer.brand or "", offer.article]))
@@ -79,14 +89,20 @@ def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = N
         if matched < needed:
             continue
         vehicle_matched = sum(1 for token in vehicle_tokens if _vehicle_token_matches(token, haystack))
-        item = (offer, matched, vehicle_matched)
+        item = (offer, matched, vehicle_matched, haystack)
         if not vehicle_tokens or vehicle_matched >= len(vehicle_tokens):
             strict.append(item)
         elif vehicle_matched >= 1:
             loose.append(item)
     chosen = strict or loose
+
+    # Если деталь названа в начале хотя бы одного заголовка - оставляем только такие.
+    head = [item for item in chosen if _head_token_match(tokens, item[3])]
+    if head:
+        chosen = head
+
     kept: list[RawOffer] = []
-    for offer, matched, vehicle_matched in chosen:
+    for offer, matched, vehicle_matched, _haystack in chosen:
         offer.match_kind = "keyword"
         offer.match_score = int((matched + vehicle_matched) * 100 / total)
         offer.match_label = "по словам"
