@@ -118,3 +118,15 @@ def test_enrich_keywords_relaxes_when_all_words_missing():
     offers = [_offer("Компрессор Volvo FH12", site="A")]
     kept = _enrich_keywords(offers, "компрессор воздушный volvo fh12")
     assert [o.site_name for o in kept] == ["A"]
+
+def test_enrich_keywords_turbo_alias():
+    offers = [
+        _offer("Кольцо уплотнительное турбины", site="A"),
+        _offer("Турбокомпрессор КАМАЗ S300G", site="B", price="35000"),
+        _offer("ТКР-7 турбина КАМАЗ", site="C", price="30000"),
+    ]
+    kept = _enrich_keywords(offers, "турбина")
+    sites = [o.site_name for o in kept]
+    assert "B" in sites
+    assert "C" in sites
+    assert "A" not in sites

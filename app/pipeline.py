@@ -27,6 +27,17 @@ logger = logging.getLogger(__name__)
 _WORD_SPLIT_RE = re.compile(r"[^0-9A-Za-zА-Яа-яЁё]+")
 _KEYWORD_STOP_WORDS = {"для", "или", "под", "при", "без", "шт", "штук", "новый", "новая", "новые"}
 
+# Синонимы названий деталей: турбина = турбокомпрессор = ТКР.
+_PART_ALIASES: dict[str, list[str]] = {
+    "турбина": ["турбокомпрессор", "ткр"],
+    "турбокомпрессор": ["турбина", "ткр"],
+    "ткр": ["турбина", "турбокомпрессор"],
+}
+
+
+def _part_variants(token: str) -> tuple[str, ...]:
+    return (token, *_PART_ALIASES.get(token, []))
+
 
 def is_keyword_query(query: str) -> bool:
     """Поиск по словам (напр. «тормозные колодки») вместо артикула/OEM."""
@@ -60,13 +71,18 @@ def _vehicle_token_matches(token: str, haystack: str) -> bool:
     return any(_token_matches(variant, haystack) for variant in variants)
 
 
+def _part_token_matches(token: str, haystack: str) -> bool:
+    return any(_token_matches(variant, haystack) for variant in _part_variants(token))
+
+
 def _head_token_match(tokens: list[str], haystack: str) -> bool:
     """Деталь названа в начале заголовка: «Компрессор ...», а не «Кольцо ... компрессора»."""
     for token in tokens:
-        stem = token if len(token) <= 5 else token[:5]
-        match = re.search(r"(?<![0-9a-zа-яё])" + re.escape(stem), haystack)
-        if match and match.start() <= 2:
-            return True
+        for variant in _part_variants(token):
+            stem = variant if len(variant) <= 5 else variant[:5]
+            match = re.search(r"(?<![0-9a-zа-яё])" + re.escape(stem), haystack)
+            if match and match.start() <= 2:
+                return True
     return False
 
 
@@ -83,7 +99,7 @@ def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = N
         haystack = normalize_text(
             " ".join(filter(None, [offer.title, offer.brand or "", offer.article]))
         )
-        matched = sum(1 for token in tokens if _token_matches(token, haystack))
+        matched = sum(1 for token in tokens if _part_token_matches(token, haystack))
         if matched == 0:
             continue
         vehicle_matched = sum(1 for token in vehicle_tokens if _vehicle_token_matches(token, haystack))
