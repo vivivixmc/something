@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import case, select
 
-from .catalog import PART_CATEGORIES, category_phrase
+from .catalog import MANUFACTURERS, PART_CATEGORIES, REGIONS, category_phrase
 from .config import BASE_DIR, get_settings, get_sites_config
 from .db import SessionLocal, ensure_db, init_db
 from .models import Offer as OfferModel
@@ -217,7 +217,6 @@ async def index(
     order_created: int | None = None,
     make: str = "",
     model: str = "",
-    category: str = "",
     vin: str = "",
 ):
     ensure_db()
@@ -239,30 +238,57 @@ async def index(
             "created_order": created_order,
             "make": make,
             "model": model,
+            "vin": vin_value,
+            "vin_info": vin_info,
+            "vehicle_makes": _vehicle_select_data(vin_info),
+            "regions": REGIONS,
+        }
+    )
+    return templates.TemplateResponse(request, "index.html", context)
+
+
+@app.get("/catalog", response_class=HTMLResponse)
+async def catalog(
+    request: Request,
+    make: str = "",
+    model: str = "",
+    category: str = "",
+    manufacturer: str = "",
+    region: str = "",
+    vin: str = "",
+):
+    vin_value = (vin or "").strip().upper()
+    vin_info = decode_vin(vin_value) if is_vin(vin_value) else None
+    if vin_info and vin_info.make:
+        make = vin_info.make
+        model = vin_info.model
+    context = _base_context(request)
+    context.update(
+        {
+            "make": make,
+            "model": model,
             "category": category,
+            "manufacturer": manufacturer,
+            "region_name": region,
             "vin": vin_value,
             "vin_info": vin_info,
             "vehicle_makes": _vehicle_select_data(vin_info),
             "part_categories": PART_CATEGORIES,
+            "regions": REGIONS,
+            "manufacturers": MANUFACTURERS,
         }
     )
     phrase = category_phrase(category)
+    query = " ".join(part for part in (phrase, manufacturer.strip()) if part)
     vehicle = f"{make} {model}".strip() or None
-    query = phrase
     if not query and vin_info and vehicle:
         # По VIN без категории: ищем всё по машине, приоритет у точной модели.
         query = make or vehicle
     if query:
-        outcome = await run_search(query, None, vehicle)
+        outcome = await run_search(query, region or None, vehicle)
         context.update(_outcome_context(outcome))
         context["article"] = query
-    return templates.TemplateResponse(request, "index.html", context)
-
-
-@app.get("/catalog")
-async def catalog(request: Request):
-    query = request.url.query
-    return RedirectResponse(f"/?{query}" if query else "/", status_code=303)
+    return templates.TemplateResponse(request, "catalog.html", context)
 
 
 @app.post("/search", response_class=HTMLResponse)
@@ -288,7 +314,7 @@ async def search(
     phrase = category_phrase(category)
     query = f"{cleaned} {phrase}".strip() if phrase else cleaned
     if not query and vin_info:
-        return RedirectResponse(f"/?vin={vin_value}", status_code=303)
+        return RedirectResponse(f"/catalog?vin={vin_value}", status_code=303)
     if _query_too_short(query):
         message = "Введите артикул, OEM-номер или ключевые слова (например, «тормозные колодки»)."
         if partial:

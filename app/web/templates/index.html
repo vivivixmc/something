@@ -39,22 +39,15 @@
         </select>
       </div>
     </div>
-    <div class="form-field">
-      <label class="field-label" for="category">Категория запчасти (каталог)</label>
-      <select id="category" name="category">
-        <option value="">Не выбрана</option>
-        {% for group, items in part_categories.items() %}
-        <optgroup label="{{ group }}">
-          {% for key, phrase in items.items() %}
-          <option value="{{ key }}" {% if key == category %}selected{% endif %}>{{ phrase }}</option>
-          {% endfor %}
-        </optgroup>
-        {% endfor %}
-      </select>
-    </div>
     <div class="form-field vin-field">
       <label class="field-label" for="vin">VIN (необязательно) — подставит машину и модель</label>
       <input id="vin" name="vin" type="text" maxlength="17" value="{{ vin }}" placeholder="Например, XTC53200001234567" spellcheck="false">
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="region">Регион получения</label>
+      <select id="region" name="region">
+        {% for region_item in regions %}<option value="{{ region_item }}">{{ region_item }}</option>{% endfor %}
+      </select>
     </div>
     {% if vin_info %}
     <p class="muted vin-info">
