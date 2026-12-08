@@ -88,8 +88,10 @@
     const vinInput = document.getElementById("vin");
     const vinRaw = vinInput ? vinInput.value.trim() : "";
     const vin = vinRaw || (/^[A-HJ-NPR-Z0-9]{17}$/i.test(article) ? article : "");
-    if (article.length < 3 && !vin) {
-      showError(results, "Введите артикул, OEM-номер, ключевые слова или VIN (17 символов).");
+    const categorySelect = document.getElementById("category");
+    const hasCategory = Boolean(categorySelect && categorySelect.value);
+    if (article.length < 3 && !vin && !hasCategory) {
+      showError(results, "Введите артикул, OEM-номер, ключевые слова, VIN или выберите категорию.");
       articleInput.focus();
       return;
     }

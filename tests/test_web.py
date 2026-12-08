@@ -254,7 +254,7 @@ def test_vin_in_article_field_redirects_to_catalog(monkeypatch):
     with TestClient(app) as client:
         resp = client.post("/search?partial=1", data={"article": "YE13B2010AB088394"})
     assert resp.status_code == 200
-    assert "/catalog" in str(resp.url)
+    assert "vin=YE13B2010AB088394" in str(resp.url)
     assert "Van Hool" in resp.text
 
 

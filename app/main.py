@@ -199,18 +199,37 @@ def _outcome_context(outcome: SearchOutcome) -> dict:
     }
 
 
+def _vehicle_select_data(vin_info) -> dict[str, list[str]]:
+    """Справочник марок/моделей для селектов; распознанная по VIN модель добавляется, если её нет."""
+    vehicle_makes = {name: list(models) for name, models in VEHICLE_MAKES.items()}
+    if vin_info and vin_info.make:
+        models = vehicle_makes.setdefault(vin_info.make, [])
+        if vin_info.model and vin_info.model not in models:
+            models.insert(0, vin_info.model)
+    return vehicle_makes
+
+
 @app.get("/", response_class=HTMLResponse)
 async def index(
     request: Request,
     article: str = "",
     error: str = "",
     order_created: int | None = None,
+    make: str = "",
+    model: str = "",
+    category: str = "",
+    vin: str = "",
 ):
     ensure_db()
     created_order: OrderModel | None = None
     if order_created is not None:
         with SessionLocal() as db:
             created_order = db.get(OrderModel, order_created)
+    vin_value = (vin or "").strip().upper()
+    vin_info = decode_vin(vin_value) if is_vin(vin_value) else None
+    if vin_info and vin_info.make:
+        make = vin_info.make
+        model = vin_info.model
     context = _base_context(request)
     context.update(
         {
@@ -218,38 +237,12 @@ async def index(
             "error": error,
             "recent": get_recent_searches(),
             "created_order": created_order,
-        }
-    )
-    return templates.TemplateResponse(request, "index.html", context)
-
-
-@app.get("/catalog", response_class=HTMLResponse)
-async def catalog(
-    request: Request,
-    make: str = "",
-    model: str = "",
-    category: str = "",
-    vin: str = "",
-):
-    vin_value = (vin or "").strip().upper()
-    vin_info = decode_vin(vin_value) if is_vin(vin_value) else None
-    if vin_info and vin_info.make:
-        make = vin_info.make
-        model = vin_info.model
-    vehicle_makes = {name: list(models) for name, models in VEHICLE_MAKES.items()}
-    if vin_info and vin_info.make:
-        models = vehicle_makes.setdefault(vin_info.make, [])
-        if vin_info.model and vin_info.model not in models:
-            models.insert(0, vin_info.model)
-    context = _base_context(request)
-    context.update(
-        {
             "make": make,
             "model": model,
             "category": category,
             "vin": vin_value,
             "vin_info": vin_info,
-            "vehicle_makes": vehicle_makes,
+            "vehicle_makes": _vehicle_select_data(vin_info),
             "part_categories": PART_CATEGORIES,
         }
     )
@@ -263,7 +256,13 @@ async def catalog(
         outcome = await run_search(query, None, vehicle)
         context.update(_outcome_context(outcome))
         context["article"] = query
-    return templates.TemplateResponse(request, "catalog.html", context)
+    return templates.TemplateResponse(request, "index.html", context)
+
+
+@app.get("/catalog")
+async def catalog(request: Request):
+    query = request.url.query
+    return RedirectResponse(f"/?{query}" if query else "/", status_code=303)
 
 
 @app.post("/search", response_class=HTMLResponse)
@@ -273,6 +272,7 @@ async def search(
     region: str = Form(""),
     vehicle_make: str = Form(""),
     vehicle_model: str = Form(""),
+    category: str = Form(""),
     vin: str = Form(""),
     partial: int = Query(0),
 ):
@@ -285,9 +285,11 @@ async def search(
     if vin_info and vin_info.make:
         vehicle_make = vin_info.make
         vehicle_model = vin_info.model
-    if not cleaned and vin_info:
-        return RedirectResponse(f"/catalog?vin={vin_value}", status_code=303)
-    if _query_too_short(cleaned):
+    phrase = category_phrase(category)
+    query = f"{cleaned} {phrase}".strip() if phrase else cleaned
+    if not query and vin_info:
+        return RedirectResponse(f"/?vin={vin_value}", status_code=303)
+    if _query_too_short(query):
         message = "Введите артикул, OEM-номер или ключевые слова (например, «тормозные колодки»)."
         if partial:
             context = _base_context(request)
@@ -296,10 +298,10 @@ async def search(
         return RedirectResponse(f"/?article={cleaned}&error={message}", status_code=303)
 
     vehicle = " ".join(part for part in (vehicle_make, vehicle_model) if part).strip()
-    outcome = await run_search(cleaned, region or None, vehicle or None)
+    outcome = await run_search(query, region or None, vehicle or None)
     context = _base_context(request)
     context.update(_outcome_context(outcome))
-    context["article"] = cleaned
+    context["article"] = query
 
     if partial:
         return templates.TemplateResponse(request, "_results.html", context)
@@ -388,7 +390,7 @@ async def admin_search(
         vehicle_make = vin_info.make
         vehicle_model = vin_info.model
     if not cleaned and vin_info:
-        return RedirectResponse(f"/catalog?vin={vin_value}", status_code=303)
+        return RedirectResponse(f"/?vin={vin_value}", status_code=303)
     if _query_too_short(cleaned):
         message = "Введите артикул, OEM-номер или ключевые слова (например, «тормозные колодки»)."
         if partial:

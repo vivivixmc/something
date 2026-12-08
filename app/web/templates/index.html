@@ -26,23 +26,46 @@
         <label class="field-label" for="vehicle-make">Машина</label>
         <select id="vehicle-make" name="vehicle_make">
           <option value="">Любая</option>
-          {% for make in vehicle_makes %}<option value="{{ make }}">{{ make }}</option>{% endfor %}
+          {% for m in vehicle_makes %}<option value="{{ m }}" {% if m == make %}selected{% endif %}>{{ m }}</option>{% endfor %}
         </select>
       </div>
       <div class="form-field">
         <label class="field-label" for="vehicle-model">Модель</label>
-        <select id="vehicle-model" name="vehicle_model" disabled>
+        <select id="vehicle-model" name="vehicle_model" {% if not make %}disabled{% endif %}>
           <option value="">Любая</option>
-          {% for make, models in vehicle_makes.items() %}
-            {% for model in models %}<option value="{{ model }}" data-make="{{ make }}" hidden>{{ model }}</option>{% endfor %}
+          {% for m, models in vehicle_makes.items() %}
+            {% for mm in models %}<option value="{{ mm }}" data-make="{{ m }}" {% if m == make and mm == model %}selected{% endif %}>{{ mm }}</option>{% endfor %}
           {% endfor %}
         </select>
       </div>
     </div>
+    <div class="form-field">
+      <label class="field-label" for="category">Категория запчасти (каталог)</label>
+      <select id="category" name="category">
+        <option value="">Не выбрана</option>
+        {% for group, items in part_categories.items() %}
+        <optgroup label="{{ group }}">
+          {% for key, phrase in items.items() %}
+          <option value="{{ key }}" {% if key == category %}selected{% endif %}>{{ phrase }}</option>
+          {% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+    </div>
     <div class="form-field vin-field">
       <label class="field-label" for="vin">VIN (необязательно) — подставит машину и модель</label>
-      <input id="vin" name="vin" type="text" maxlength="17" placeholder="Например, XTC53200001234567" spellcheck="false">
+      <input id="vin" name="vin" type="text" maxlength="17" value="{{ vin }}" placeholder="Например, XTC53200001234567" spellcheck="false">
     </div>
+    {% if vin_info %}
+    <p class="muted vin-info">
+      VIN <code>{{ vin_info.vin }}</code>:
+      {% if vin_info.make %}
+        {{ vin_info.make }}{% if vin_info.model %} {{ vin_info.model }}{% endif %}{% if vin_info.year %}, {{ vin_info.year }} г.{% endif %}
+      {% else %}
+        марка не определена{% if vin_info.year %}, год выпуска примерно {{ vin_info.year }}{% endif %} — выберите машину вручную
+      {% endif %}
+    </p>
+    {% endif %}
     <div class="search-options">
       <span class="hint">Поиск по {{ sites|length }} поставщикам · Регион: {{ region.name }}</span>
     </div>
