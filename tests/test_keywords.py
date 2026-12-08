@@ -104,3 +104,17 @@ def test_enrich_keywords_head_fallback_when_no_head_matches():
     offers = [_offer("Кольцо компрессора VOLVO", site="A")]
     kept = _enrich_keywords(offers, "компрессор volvo")
     assert [o.site_name for o in kept] == ["A"]
+
+def test_enrich_keywords_requires_all_words_before_relaxing():
+    offers = [
+        _offer("Компрессор кондиционера Volvo FH12", site="A", price="15000"),
+        _offer("Компрессор воздушный Volvo FH12", site="B", price="40000"),
+    ]
+    kept = _enrich_keywords(offers, "компрессор воздушный volvo fh12")
+    assert [o.site_name for o in kept] == ["B"]
+
+
+def test_enrich_keywords_relaxes_when_all_words_missing():
+    offers = [_offer("Компрессор Volvo FH12", site="A")]
+    kept = _enrich_keywords(offers, "компрессор воздушный volvo fh12")
+    assert [o.site_name for o in kept] == ["A"]

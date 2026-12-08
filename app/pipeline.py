@@ -76,25 +76,29 @@ def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = N
     vehicle_tokens = keyword_tokens(vehicle) if vehicle else []
     if not tokens:
         return offers
-    needed = len(tokens) if len(tokens) <= 3 else (len(tokens) + 1) // 2
     total = len(tokens) + len(vehicle_tokens)
 
-    strict: list[tuple[RawOffer, int, int, str]] = []
-    loose: list[tuple[RawOffer, int, int, str]] = []
+    candidates: list[tuple[RawOffer, int, int, str]] = []
     for offer in offers:
         haystack = normalize_text(
             " ".join(filter(None, [offer.title, offer.brand or "", offer.article]))
         )
         matched = sum(1 for token in tokens if _token_matches(token, haystack))
-        if matched < needed:
+        if matched == 0:
             continue
         vehicle_matched = sum(1 for token in vehicle_tokens if _vehicle_token_matches(token, haystack))
-        item = (offer, matched, vehicle_matched, haystack)
-        if not vehicle_tokens or vehicle_matched >= len(vehicle_tokens):
-            strict.append(item)
-        elif vehicle_matched >= 1:
-            loose.append(item)
-    chosen = strict or loose
+        candidates.append((offer, matched, vehicle_matched, haystack))
+
+    # Сначала все слова запроса, затем большинство, затем хоть одно.
+    half = max(1, (len(tokens) + 1) // 2)
+    full = [item for item in candidates if item[1] >= len(tokens)]
+    majority = [item for item in candidates if item[1] >= half]
+    chosen = full or majority or candidates
+
+    if vehicle_tokens:
+        strict = [item for item in chosen if item[2] >= len(vehicle_tokens)]
+        loose = [item for item in chosen if item[2] >= 1]
+        chosen = strict or loose
 
     # Если деталь названа в начале хотя бы одного заголовка - оставляем только такие.
     head = [item for item in chosen if _head_token_match(tokens, item[3])]
