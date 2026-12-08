@@ -27,6 +27,7 @@ class ArzAdapter(BaseAdapter):
                     price=price,
                     url=self.url(href) if href else "",
                     availability=availability,
+                    image=self.cover_image(card),
                     raw={"stock": stock},
                 )
             )

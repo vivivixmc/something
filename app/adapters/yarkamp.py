@@ -56,6 +56,7 @@ class YarkampAdapter(BaseAdapter):
                         url=self.url(href) if href else "",
                         brand=info.get("manufacturer") or None,
                         availability="В наличии" if exist > 0 else "Под заказ",
+                        image=self.json_image(item.get("image") or info.get("image")),
                         raw={"article_matched": item.get("article_matched"), "exist": exist},
                     )
                 )

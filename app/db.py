@@ -34,7 +34,18 @@ _initialized = False
 def init_db() -> None:
     global _initialized
     Base.metadata.create_all(engine)
+    _ensure_offer_image_column()
     _initialized = True
+
+
+def _ensure_offer_image_column() -> None:
+    """Лёгкая миграция для уже существующей SQLite-базы: добавить offers.image."""
+    if not settings.db_url.startswith("sqlite"):
+        return
+    with engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(offers)")}
+        if columns and "image" not in columns:
+            conn.exec_driver_sql("ALTER TABLE offers ADD COLUMN image VARCHAR(1024)")
 
 
 def ensure_db() -> None:

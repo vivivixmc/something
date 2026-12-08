@@ -204,3 +204,18 @@ async def test_hardkam_adapter_parses_json_ld(monkeypatch):
     assert offer.article == "5320-3502110-10"
     assert offer.price == Decimal("2726.50")
     assert offer.availability == "В наличии"
+
+def test_cover_image_and_json_image():
+    from app.adapters.base import BaseAdapter, parse_html
+
+    class Dummy(BaseAdapter):
+        async def search(self, http, article):
+            return []
+
+    adapter = Dummy(make_config("dummy"))
+    card = parse_html('<div class="card"><a href="/x"><img data-src="/img/part.jpg"></a></div>').css_first(".card")
+    assert adapter.cover_image(card) == "https://example.com/img/part.jpg"
+    assert adapter.json_image({"url": "//cdn.example.com/a.png"}) == "https://cdn.example.com/a.png"
+    assert adapter.json_image(["https://cdn.example.com/b.png"]) == "https://cdn.example.com/b.png"
+    assert adapter.cover_image(None) == ""
+    assert adapter.json_image(None) == ""

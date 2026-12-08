@@ -130,7 +130,10 @@ class HardkamAdapter(BaseAdapter):
         if not product:
             title = text_of(tree.css_first("h1")) or ""
             price = parse_price(text_of(tree.css_first("body")))
-            return self.offer(title=title, article=self._article_from_url(url), price=price, url=url)
+            return self.offer(
+                title=title, article=self._article_from_url(url), price=price, url=url,
+                image=self.cover_image(tree),
+            )
 
         offers = product.get("offers") or {}
         if isinstance(offers, list):
@@ -147,6 +150,7 @@ class HardkamAdapter(BaseAdapter):
             url=str(product.get("url") or url),
             brand=str(brand) if brand else None,
             availability=_AVAILABILITY.get(availability_raw),
+            image=self.json_image(product.get("image")),
             raw={"sku": product.get("sku"), "mpn": product.get("mpn")},
         )
 

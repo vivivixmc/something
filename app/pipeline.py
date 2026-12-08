@@ -290,6 +290,7 @@ def _persist(outcome: SearchOutcome) -> int | None:
                     brand=offer.brand,
                     availability=offer.availability,
                     delivery=offer.delivery,
+                    image=offer.image or None,
                     match_kind=offer.match_kind,
                     match_score=offer.match_score,
                     raw_json=json.dumps(offer.raw, ensure_ascii=False),

@@ -28,6 +28,7 @@ class TopdieselAdapter(BaseAdapter):
                     url=self.url(href) if href else "",
                     brand=brand,
                     availability=availability,
+                    image=self.cover_image(card),
                     raw={},
                 )
             )

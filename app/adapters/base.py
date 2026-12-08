@@ -66,6 +66,40 @@ class BaseAdapter(ABC):
     def url(self, path: str) -> str:
         return urljoin(self.base_url + "/", path)
 
+    def absolute_url(self, path: str | None) -> str:
+        value = (path or "").strip()
+        if not value or value.startswith("data:"):
+            return ""
+        if value.startswith("//"):
+            return "https:" + value
+        if value.startswith(("http://", "https://")):
+            return value
+        return urljoin(self.base_url + "/", value)
+
+    def cover_image(self, card: object | None) -> str:
+        """Ссылка на картинку товара из карточки каталога."""
+        if card is None:
+            return ""
+        for selector in ("img[src]", "img[data-src]", "img[data-original]", "img[data-lazy]", "img"):
+            node = card.css_first(selector)  # type: ignore[attr-defined]
+            if node is None:
+                continue
+            for attr in ("src", "data-src", "data-original", "data-lazy"):
+                src = attr_of(node, attr)
+                if src:
+                    return self.absolute_url(src.split()[0])
+        return ""
+
+    def json_image(self, value: object) -> str:
+        """Картинка из JSON-LD/API: строка, список или объект."""
+        if isinstance(value, str):
+            return self.absolute_url(value)
+        if isinstance(value, list) and value:
+            return self.json_image(value[0])
+        if isinstance(value, dict):
+            return self.json_image(value.get("url") or value.get("contentUrl"))
+        return ""
+
     def search_url(self, article: str) -> str:
         if not self.config.search_url:
             raise RuntimeError("search_url не настроен")
@@ -88,6 +122,7 @@ class BaseAdapter(ABC):
         brand: str | None = None,
         availability: str | None = None,
         delivery: str | None = None,
+        image: str = "",
         raw: dict | None = None,
         currency: str = "RUB",
     ) -> RawOffer:
@@ -105,6 +140,7 @@ class BaseAdapter(ABC):
             brand=brand,
             availability=availability,
             delivery=delivery,
+            image=image,
             raw=raw or {},
         )
 

@@ -172,6 +172,7 @@ class GenericAdapter(BaseAdapter):
                     url=self.url(href) if href else self.search_url(article),
                     brand=brand,
                     availability=availability,
+                    image=self.cover_image(card),
                 )
             )
 
@@ -233,6 +234,7 @@ class GenericAdapter(BaseAdapter):
                             url=self.url(href) if href else self.search_url(requested_article),
                             brand=brand,
                             availability=availability,
+                            image=self.json_image(product.get("image")),
                         )
                     )
         return offers

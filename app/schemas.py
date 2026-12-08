@@ -20,6 +20,7 @@ class RawOffer:
     brand: str | None = None
     availability: str | None = None
     delivery: str | None = None
+    image: str = ""
     match_kind: str = "related"
     match_score: int = 0
     match_label: str = ""

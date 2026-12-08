@@ -15,6 +15,9 @@
   </div>
 
   <h3 class="client-product-title" id="selected-title">{{ best_offer.title }}</h3>
+  {% if best_offer.image %}
+  <img class="offer-photo" src="{{ best_offer.image }}" alt="{{ best_offer.title }}" loading="lazy" onerror="this.style.display='none'">
+  {% endif %}
   <p class="client-product-article">
     Артикул: <code id="selected-article">{{ best_offer.article or outcome.article_input }}</code>
   </p>
@@ -43,6 +46,9 @@
               data-brand="{{ var.brand or '' }}"
               data-price="{{ choice_price }}"
               data-price-formatted="{{ choice_price|rub }}">
+        {% if var.image %}
+        <img class="variant-thumb" src="{{ var.image }}" alt="" loading="lazy" onerror="this.style.display='none'">
+        {% endif %}
         <span class="variant-choice-main">
           <strong>{{ var.title[:70] }}</strong>
           <code>{{ var.article or '—' }}{% if var.brand %} · {{ var.brand }}{% endif %}</code>
