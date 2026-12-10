@@ -6,7 +6,7 @@
     <p class="eyebrow">Каталог</p>
     <h1>Подбор запчасти по машине, модели и производителю.</h1>
     <p class="lead">
-      Выберите марку, модель, категорию детали или производителя (например, ЯЗДА) и регион получения —
+      Выберите марку, модель, категорию детали или производителя (например, ЯЗДА) и регион поиска —
       проверим магазины и покажем найденные варианты с ценами. Можно ввести VIN — машина и модель подставятся автоматически.
     </p>
   </div>
@@ -55,7 +55,7 @@
     </div>
     <div class="search-filters">
       <div class="form-field">
-        <label class="field-label" for="region">Регион получения</label>
+        <label class="field-label" for="region">Регион поиска</label>
         <select id="region" name="region">
           {% for region_item in regions %}<option value="{{ region_item }}" {% if region_item == region_name %}selected{% endif %}>{{ region_item }}</option>{% endfor %}
         </select>

@@ -464,3 +464,21 @@ sites:
     search_url: "https://truckmotors.ru/search/?q={article}"
     enabled: true
     timeout: 6
+
+  - key: zapchastikarparts
+    name: "Запчасти Carparts"
+    adapter: generic
+    base_url: "https://zapchasti-carparts.ru"
+    region: "Россия"
+    search_url: "https://zapchasti-carparts.ru/catalog/?q={article}"
+    enabled: true
+    timeout: 8
+
+  - key: kamazik
+    name: "Камазик"
+    adapter: generic
+    base_url: "https://kamazik.ru"
+    region: "Россия"
+    search_url: "https://kamazik.ru/search/?q={article}"
+    enabled: true
+    timeout: 8

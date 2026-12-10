@@ -3,7 +3,7 @@
 {% block content %}
 <section class="hero">
   <div class="hero-copy">
-    <p class="eyebrow">Свердловская область · Екатеринбург · {{ sites|length }} магазинов</p>
+    <p class="eyebrow">Поиск по всей России · {{ sites|length }} поставщиков</p>
     <h1>Найдите запчасть по артикулу.<br><span>Закажите по единой лучшей цене.</span></h1>
     <p class="lead">
       Введите OEM или артикул детали — система автоматически проверит {{ sites|length }} специализированных
@@ -44,7 +44,7 @@
       <input id="vin" name="vin" type="text" maxlength="17" value="{{ vin }}" placeholder="Например, XTC53200001234567" spellcheck="false">
     </div>
     <div class="form-field">
-      <label class="field-label" for="region">Регион получения</label>
+      <label class="field-label" for="region">Регион поиска</label>
       <select id="region" name="region">
         {% for region_item in regions %}<option value="{{ region_item }}">{{ region_item }}</option>{% endfor %}
       </select>
@@ -60,7 +60,7 @@
     </p>
     {% endif %}
     <div class="search-options">
-      <span class="hint">Поиск по {{ sites|length }} поставщикам · Регион: {{ region.name }}</span>
+      <span class="hint">Поиск по {{ sites|length }} поставщикам · Регион поиска: по выбору или вся Россия</span>
     </div>
     <div class="examples">
       <span>Попробовать:</span>
@@ -114,7 +114,7 @@
       </li>
       <li>
         <span>4. Менеджер выкупает деталь напрямую у поставщика</span>
-        <span class="muted">{{ region.city }}</span>
+        <span class="muted">онлайн</span>
       </li>
     </ul>
   </div>

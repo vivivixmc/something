@@ -43,13 +43,13 @@ async def collect(adapter, article: str, html: str):
     return await adapter.search(None, article)  # type: ignore[arg-type]
 
 
-def test_registry_has_all_fifty_sites():
+def test_registry_has_all_configured_sites():
     reload_config()
     enabled = get_sites_config().enabled_sites()
-    assert len(enabled) == 50
+    assert len(enabled) == 52
     assert len(ADAPTERS) == 50
     adapters = build_adapters(enabled)
-    assert len(adapters) == 50
+    assert len(adapters) == 52
 
 
 async def test_generic_adapter_parses_cards_and_json_ld():

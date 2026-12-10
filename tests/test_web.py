@@ -11,7 +11,7 @@ def test_index_page_renders_region():
     with TestClient(app) as client:
         response = client.get("/")
     assert response.status_code == 200
-    assert "Свердловская область" in response.text
+    assert "Вся Россия" in response.text
     assert "5320-2402010-10" in response.text
 
 
@@ -21,7 +21,7 @@ def test_health_endpoint_reports_sites():
     assert response.status_code == 200
     payload = response.json()
     assert payload["ok"] is True
-    assert payload["sites"] == 50
+    assert payload["sites"] == 52
 
 
 def test_short_article_returns_validation_error():

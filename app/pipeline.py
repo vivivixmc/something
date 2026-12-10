@@ -24,6 +24,16 @@ from .vehicles import VEHICLE_ALIASES
 
 logger = logging.getLogger(__name__)
 
+ALL_RUSSIA = "Вся Россия"
+
+
+def site_in_region(site_region: str, selected: str) -> bool:
+    """Поставщик участвует в поиске, если регион выбран «Вся Россия» или поставщик федеральный/в выбранном городе."""
+    if not selected or selected == ALL_RUSSIA:
+        return True
+    value = site_region or ""
+    return selected in value or "Россия" in value or "РФ" in value
+
 _WORD_SPLIT_RE = re.compile(r"[^0-9A-Za-zА-Яа-яЁё]+")
 _KEYWORD_STOP_WORDS = {"для", "или", "под", "при", "без", "шт", "штук", "новый", "новая", "новые"}
 
@@ -62,8 +72,10 @@ def keyword_tokens(query: str) -> list[str]:
 def _token_matches(token: str, haystack: str) -> bool:
     # Простое усечение окончаний: «колодки» -> «колод», «тормозная» -> «тормо».
     # Начало слова обязательно, чтобы «маз» не находился внутри «камаз».
+    # Короткие слова («ман», «даф») совпадают только целиком, иначе «ман» находит «манжета».
     stem = token if len(token) <= 5 else token[:5]
-    return re.search(r"(?<![0-9a-zа-яё])" + re.escape(stem), haystack) is not None
+    ending = r"(?![0-9a-zа-яё])" if len(token) <= 4 else ""
+    return re.search(r"(?<![0-9a-zа-яё])" + re.escape(stem) + ending, haystack) is not None
 
 
 def _vehicle_token_matches(token: str, haystack: str) -> bool:
@@ -195,8 +207,8 @@ def _enrich(offers: list[RawOffer], requested: str) -> list[RawOffer]:
 async def run_search(article: str, region: str | None = None, vehicle: str | None = None) -> SearchOutcome:
     started = time.monotonic()
     sites = get_sites_config()
-    region_name = region or sites.region.name
-    adapters = build_adapters(sites.enabled_sites())
+    region_name = region or ALL_RUSSIA
+    adapters = build_adapters([s for s in sites.enabled_sites() if site_in_region(s.region, region_name)])
     requested_norm = normalize_article(article)
     keyword_mode = is_keyword_query(article)
     shop_query = f"{article} {vehicle}".strip() if (keyword_mode and vehicle) else article

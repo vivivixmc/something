@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Заказ грузовых запчастей по артикулу{% endblock %}</title>
-  <meta name="description" content="Поиск и заказ запчастей ГАЗ, МАЗ, КАМАЗ и грузовых автомобилей по артикулу из 50 специализированных магазинов.">
+  <meta name="description" content="Поиск и заказ запчастей ГАЗ, МАЗ, КАМАЗ и грузовых автомобилей по артикулу у поставщиков по всей России.">
   <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
 </head>
 <body>
@@ -14,7 +14,7 @@
         <span class="brand-mark">ЗЧ</span>
         <span>
           <strong>Запчасти.Маркет</strong>
-          <small>50 ПОСТАВЩИКОВ · ГАЗ · МАЗ · КАМАЗ</small>
+          <small>{{ sites|length }} ПОСТАВЩИКОВ · ПОИСК ПО РОССИИ</small>
         </span>
       </a>
       <nav class="topbar-nav" aria-label="Навигация">
@@ -32,8 +32,8 @@
         </a>
       </nav>
       <div class="topbar-meta">
-        <span class="region-badge" title="Регион получения заказа">
-          <span class="dot"></span>{{ region.name }}
+        <span class="region-badge" title="Регион поиска">
+          <span class="dot"></span>Поиск по России
         </span>
         <a class="topbar-link" href="/health" target="_blank" rel="noopener">API</a>
       </div>
@@ -48,7 +48,7 @@
     <div class="container footer-inner">
       <p>
         Автоматический подбор лучшей цены среди {{ sites|length }} специализированных поставщиков запчастей.
-        Доставка в {{ region.name }} ({{ region.city }}) согласуется менеджером после оформления заявки.
+        Доставку согласует менеджер после оформления заявки.
       </p>
       <p class="muted">Проверяйте OEM-артикул и применяемость детали перед заказом.</p>
     </div>

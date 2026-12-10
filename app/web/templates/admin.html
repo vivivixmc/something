@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Админ-панель — Заказы и 50 поставщиков{% endblock %}
+{% block title %}Админ-панель — Заказы и поставщики{% endblock %}
 {% block content %}
 <section class="page-head">
   <div>
@@ -163,7 +163,7 @@
         <input id="admin-article" name="article" type="text" value="{{ article or '' }}"
                placeholder="Артикул, ключевые слова или VIN" minlength="3">
         <button type="submit" class="btn-primary">
-          <span class="btn-text">Проверить 50 магазинов</span>
+          <span class="btn-text">Проверить {{ sites|length }} магазинов</span>
           <span class="spinner" aria-hidden="true"></span>
         </button>
       </div>

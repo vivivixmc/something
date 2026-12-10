@@ -130,3 +130,29 @@ def test_enrich_keywords_turbo_alias():
     assert "B" in sites
     assert "C" in sites
     assert "A" not in sites
+
+def test_site_in_region_all_russia_and_city():
+    from app.pipeline import ALL_RUSSIA, site_in_region
+
+    assert site_in_region("Москва", ALL_RUSSIA)
+    assert site_in_region("Москва", "Москва")
+    assert not site_in_region("Набережные Челны", "Москва")
+    assert site_in_region("Россия", "Москва")
+    assert site_in_region("Екатеринбург / РФ", "Москва")
+
+
+def test_short_brand_does_not_match_inside_word():
+    from app.pipeline import _token_matches
+
+    assert not _token_matches("ман", "манжета 70x92x13")
+    assert _token_matches("ман", "запчасти ман tgx")
+    assert _token_matches("маз", "маз 6422")
+
+
+def test_new_categories_and_makes_exist():
+    from app.catalog import PART_CATEGORIES, category_phrase
+    from app.vehicles import VEHICLE_MAKES
+
+    assert len(PART_CATEGORIES) >= 15
+    assert category_phrase("brake_pads") == "тормозные колодки"
+    assert "Scania" in VEHICLE_MAKES and "MAN" in VEHICLE_MAKES and "Mercedes-Benz" in VEHICLE_MAKES

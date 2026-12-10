@@ -3,7 +3,7 @@
     <p class="eyebrow">Результаты поиска</p>
     <h2 class="results-title">{{ outcome.article_input }}</h2>
     <p class="muted">
-      {% if not is_keyword %}Код детали: <code>{{ outcome.article_norm }}</code> · {% endif %}Регион получения: {{ outcome.region }}
+      {% if not is_keyword %}Код детали: <code>{{ outcome.article_norm }}</code> · {% endif %}Регион поиска: {{ outcome.region }}
       · Проверено магазинов: {{ outcome.sites_total }}
     </p>
   </div>
@@ -45,7 +45,7 @@
     </div>
 
     <div class="form-field">
-      <label class="field-label" for="customer_comment">Комментарий или адрес доставки ({{ outcome.region }})</label>
+      <label class="field-label" for="customer_comment">Комментарий или адрес доставки</label>
       <input id="customer_comment" name="customer_comment" type="text" placeholder="Екатеринбург, терминал ТК / срочно">
     </div>
 

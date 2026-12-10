@@ -8,7 +8,7 @@
       · <strong>{{ created_order.quantity }} шт.</strong> на сумму <strong>{{ created_order.total_client_price|rub }}</strong>.
     </p>
     <p class="muted">
-      Покупатель: {{ created_order.customer_name }} ({{ created_order.customer_phone }}) · Регион: {{ created_order.region }}.
+      Покупатель: {{ created_order.customer_name }} ({{ created_order.customer_phone }}) · Регион поиска: {{ created_order.region }}.
       Запрос уже поступил в <a href="/admin#order-{{ created_order.id }}">панель администратора</a> для выкупа у поставщика.
     </p>
   </div>
