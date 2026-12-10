@@ -118,7 +118,7 @@ sites:
     base_url: "https://kamaz-parts.ru"
     region: "Набережные Челны"
     search_url: "https://kamaz-parts.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: iziavto
@@ -127,7 +127,7 @@ sites:
     base_url: "https://iziavto.ru"
     region: "Набережные Челны"
     search_url: "https://iziavto.ru/catalog/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: migauto
@@ -136,7 +136,7 @@ sites:
     base_url: "https://mig-auto.ru"
     region: "Москва"
     search_url: "https://mig-auto.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: azkamaz
@@ -172,7 +172,7 @@ sites:
     base_url: "https://kamazey.ru"
     region: "Екатеринбург"
     search_url: "https://kamazey.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: detalkam
@@ -181,7 +181,7 @@ sites:
     base_url: "https://detalkam.ru"
     region: "Набережные Челны"
     search_url: "https://detalkam.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: chelnyzap
@@ -190,7 +190,7 @@ sites:
     base_url: "https://chelny-zapchast.ru"
     region: "Набережные Челны"
     search_url: "https://chelny-zapchast.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: kamavto
@@ -199,7 +199,7 @@ sites:
     base_url: "https://kamavtodetal.ru"
     region: "Набережные Челны"
     search_url: "https://kamavtodetal.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: mazrezerv
@@ -208,7 +208,7 @@ sites:
     base_url: "https://mazrezerv.ru"
     region: "Москва"
     search_url: "https://mazrezerv.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: mazcentr
@@ -217,7 +217,7 @@ sites:
     base_url: "https://maz-centr.ru"
     region: "Екатеринбург / Москва"
     search_url: "https://maz-centr.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: gazdetal
@@ -235,7 +235,7 @@ sites:
     base_url: "https://ural-zapchast.ru"
     region: "Миасс / Челябинск"
     search_url: "https://ural-zapchast.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: yamzmarket
@@ -244,7 +244,7 @@ sites:
     base_url: "https://yamz-market.ru"
     region: "Ярославль"
     search_url: "https://yamz-market.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: dizelpart
@@ -253,7 +253,7 @@ sites:
     base_url: "https://dizelpart.ru"
     region: "Ярославль"
     search_url: "https://dizelpart.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: spectehzap
@@ -262,7 +262,7 @@ sites:
     base_url: "https://spectehzapchast.ru"
     region: "Екатеринбург"
     search_url: "https://spectehzapchast.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: uralkamaz
@@ -271,7 +271,7 @@ sites:
     base_url: "https://uralkamavto.ru"
     region: "Екатеринбург"
     search_url: "https://uralkamavto.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   # --- Оптовые и универсальные грузовые магазины ---
@@ -290,7 +290,7 @@ sites:
     base_url: "https://autolong.ru"
     region: "Москва / РФ"
     search_url: "https://autolong.ru/products/search?query={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: daliavto
@@ -308,7 +308,7 @@ sites:
     base_url: "https://t-m-k.ru"
     region: "Москва"
     search_url: "https://t-m-k.ru/catalog/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: bigcar
@@ -317,7 +317,7 @@ sites:
     base_url: "https://bigcar-shop.ru"
     region: "Москва"
     search_url: "https://bigcar-shop.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: smtrucker
@@ -362,7 +362,7 @@ sites:
     base_url: "https://avtopasker.ru"
     region: "Россия"
     search_url: "https://avtopasker.ru/catalog/search?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: konsulavto
@@ -380,7 +380,7 @@ sites:
     base_url: "https://www.baltkam.ru"
     region: "Санкт-Петербург"
     search_url: "https://www.baltkam.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   # --- Европейские и коммерческие грузовики / прицепы ---
@@ -390,7 +390,7 @@ sites:
     base_url: "https://truckdrive.ru"
     region: "Екатеринбург / РФ"
     search_url: "https://truckdrive.ru/catalog/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: truckdetal
@@ -426,7 +426,7 @@ sites:
     base_url: "https://eurotp.ru"
     region: "Москва"
     search_url: "https://eurotp.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: manscania
@@ -435,7 +435,7 @@ sites:
     base_url: "https://man-scania.ru"
     region: "Москва"
     search_url: "https://man-scania.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: truckplast
@@ -444,7 +444,7 @@ sites:
     base_url: "https://truckplast24.ru"
     region: "Россия"
     search_url: "https://truckplast24.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: shopae
@@ -453,7 +453,7 @@ sites:
     base_url: "https://shopae.ru"
     region: "Нижний Новгород"
     search_url: "https://shopae.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: truckmotors

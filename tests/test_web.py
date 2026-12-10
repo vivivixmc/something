@@ -21,7 +21,7 @@ def test_health_endpoint_reports_sites():
     assert response.status_code == 200
     payload = response.json()
     assert payload["ok"] is True
-    assert payload["sites"] == 52
+    assert payload["sites"] == 28
 
 
 def test_short_article_returns_validation_error():
