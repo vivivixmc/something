@@ -279,6 +279,8 @@ async def catalog(
         }
     )
     phrase = category_phrase(category)
+    # В поисковую строку магазинов уходит категория и производитель детали.
+    # Модель машины не добавляем: магазины ищут точное совпадение и «Scania R440» в названиях почти нет.
     query = " ".join(part for part in (phrase, manufacturer.strip()) if part)
     vehicle = f"{make} {model}".strip() or None
     if not query and vin_info and vehicle:

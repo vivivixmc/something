@@ -143,7 +143,9 @@ def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = N
     if vehicle_tokens:
         strict = [item for item in chosen if item[2] >= len(vehicle_tokens)]
         loose = [item for item in chosen if item[2] >= 1]
-        chosen = strict or loose
+        # Если марка/модель в названиях не встречается, всё равно показываем
+        # совпадения по категории — они часто подходят, просто без указания марки.
+        chosen = strict or loose or chosen
 
     # Если деталь названа в начале хотя бы одного заголовка - оставляем только такие.
     head = [item for item in chosen if _head_token_match(tokens, item[3])]
@@ -228,8 +230,24 @@ async def run_search(article: str, region: str | None = None, vehicle: str | Non
     adapters = build_adapters([s for s in sites.enabled_sites() if site_in_region(s.region, region_name)])
     requested_norm = normalize_article(article)
     keyword_mode = is_keyword_query(article)
-    shop_query = f"{article} {vehicle}".strip() if (keyword_mode and vehicle) else article
+    # Марку/модель не добавляем в поисковую фразу: магазины ищут точное совпадение,
+    # и «шатун Scania R440» даёт 0. Машина работает только фильтром в _enrich_keywords.
+    shop_query = article
+    if keyword_mode:
+        from .vehicles import VEHICLE_MAKES
 
+        tokens = keyword_tokens(article)
+        vehicle_words: set[str] = set()
+        for word in tokens:
+            word_lower = word.lower()
+            if word_lower in VEHICLE_MAKES or any(word_lower == m.lower() for models in VEHICLE_MAKES.values() for m in models):
+                vehicle_words.add(word_lower)
+        if vehicle_words:
+            cleaned_tokens = [w for w in tokens if w.lower() not in vehicle_words]
+            if cleaned_tokens:
+                shop_query = " ".join(cleaned_tokens)
+                if not vehicle:
+                    vehicle = " ".join(sorted(vehicle_words))
     results: list[SiteResult] = []
 
     async with HttpClient() as http:

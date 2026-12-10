@@ -175,3 +175,13 @@ def test_exclude_words_only_for_matching_phrase():
     assert "коромысел" in _excludes_for("мост")
     assert "коромысел" in _excludes_for("мост ведущий")
     assert _excludes_for("тормозные колодки") == []
+
+def test_vehicle_filter_falls_back_to_category_when_no_brand_in_titles():
+    from app.pipeline import _enrich_keywords
+
+    offers = [
+        _offer("Шатун КАМАЗ компрессора", site="A", price="300"),
+        _offer("Шатун коленчатого вала дизеля", site="B", price="2000"),
+    ]
+    kept = _enrich_keywords(offers, "шатун", vehicle="Scania R440")
+    assert [o.site_name for o in kept] == ["A", "B"]
