@@ -87,6 +87,20 @@ def _part_token_matches(token: str, haystack: str) -> bool:
     return any(_token_matches(variant, haystack) for variant in _part_variants(token))
 
 
+def _excludes_for(query: str) -> list[str]:
+    """Стоп-слова для запроса: берём самую длинную подкатегорию, с которой начинается запрос."""
+    from .catalog import PART_EXCLUDES
+
+    normalized = normalize_text(query)
+    best: list[str] = []
+    best_len = 0
+    for phrase, words in PART_EXCLUDES.items():
+        key = normalize_text(phrase)
+        if normalized.startswith(key) and len(key) > best_len:
+            best, best_len = words, len(key)
+    return best
+
+
 def _head_token_match(tokens: list[str], haystack: str) -> bool:
     """Деталь названа в начале заголовка: «Компрессор ...», а не «Кольцо ... компрессора»."""
     for token in tokens:
@@ -106,11 +120,14 @@ def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = N
         return offers
     total = len(tokens) + len(vehicle_tokens)
 
+    excludes = _excludes_for(query)
     candidates: list[tuple[RawOffer, int, int, str]] = []
     for offer in offers:
         haystack = normalize_text(
             " ".join(filter(None, [offer.title, offer.brand or "", offer.article]))
         )
+        if any(normalize_text(word) in haystack for word in excludes):
+            continue
         matched = sum(1 for token in tokens if _part_token_matches(token, haystack))
         if matched == 0:
             continue

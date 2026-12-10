@@ -156,3 +156,22 @@ def test_new_categories_and_makes_exist():
     assert len(PART_CATEGORIES) >= 15
     assert category_phrase("brake_pads") == "тормозные колодки"
     assert "Scania" in VEHICLE_MAKES and "MAN" in VEHICLE_MAKES and "Mercedes-Benz" in VEHICLE_MAKES
+
+def test_exclude_words_drop_wrong_parts():
+    from app.pipeline import _enrich_keywords
+
+    offers = [
+        _offer("Поршень компрессора 2-х цил.", site="A", price="120"),
+        _offer("Поршень ГАЗ 3110 сцепления", site="B", price="215"),
+        _offer("Поршень ГАЗ 3110 рабочего цилиндра", site="C", price="300"),
+    ]
+    kept = _enrich_keywords(offers, "поршень")
+    assert [o.site_name for o in kept] == ["C"]
+
+
+def test_exclude_words_only_for_matching_phrase():
+    from app.pipeline import _excludes_for
+
+    assert "коромысел" in _excludes_for("мост")
+    assert "коромысел" in _excludes_for("мост ведущий")
+    assert _excludes_for("тормозные колодки") == []
