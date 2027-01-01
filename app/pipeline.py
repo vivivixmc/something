@@ -156,7 +156,13 @@ def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = N
     if vehicle_tokens:
         strict = [item for item in chosen if item[2] >= len(vehicle_tokens)]
         loose = [item for item in chosen if item[2] >= 1]
-        chosen = strict or loose or chosen
+        # Для личного поиска по МАЗ:
+        # предложения с маркой в названии идут первыми, но не отбрасываем остальные —
+        # в каталогах применяемость МАЗ часто указана отдельным полем, а не в названии.
+        chosen = sorted(
+            chosen,
+            key=lambda item: (-item[2], item[0].site_name, item[0].title),
+        )
 
     head = [item for item in chosen if _head_token_match(tokens, item[3])]
     if head:

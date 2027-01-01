@@ -32,8 +32,10 @@ app.mount("/static", StaticFiles(directory=str(WEB_DIR / "static")), name="stati
 async def index(
     request: Request,
     q: str = "",
+    article: str = "",
     error: str = "",
 ):
+    q = q or article
     context = {"request": request, "q": q, "error": error, "sites": get_sites_config().enabled_sites()}
     if q.strip() and not error:
         outcome = await run_search(clean_article(q), vehicle=MAKE_FILTER)
@@ -48,9 +50,10 @@ async def index(
 async def search(
     request: Request,
     q: str = Form(""),
+    article: str = Form(""),
     partial: int = Query(0),
 ):
-    query = clean_article(q)
+    query = clean_article(q or article)
     if len(normalize_article(query)) < 3:
         message = "Введите артикул, OEM-номер или название детали (минимум 3 символа)."
         if partial:
