@@ -54,6 +54,39 @@ def is_keyword_query(query: str) -> bool:
     return bool(norm) and not any(ch.isdigit() for ch in norm)
 
 
+# Признаки грузового/коммерческого транспорта — отсекаем на странице легковых.
+TRUCK_MARKERS = [
+    "камаз", "kamas", "маз", "газель", "gazel", "соболь", "валдай", "урал", "краз", "зил",
+    "volvo fh", "volvo fm", "volvo fl", "scania", "man tga", "man tgs", "man tgx", "daf xf",
+    "iveco stralis", "iveco eurocargo", "mercedes actros", "mercedes atego", "renault magnum",
+    "howo", "shacman", "foton", "sinotruk", "sitrak", "hd65", "hd78", "hd120", "county",
+    "мтз", "белаз", "комбайн", "экскаватор", "прицеп", "полуприцеп",
+    "автобус", "паз", "лиаз", "самосвал", "тягач",
+]
+
+# Признаки легкового автомобиля — отсекаем на странице грузовых.
+CAR_MARKERS = [
+    "лада", "lada", "ваз", "vaz", "granta", "веста", "vesta", "приора", "калина",
+    "toyota camry", "toyota corolla", "rav4", "hyundai solaris", "kia rio",
+    "volkswagen golf", "passat", "polo", "bmw 3", "bmw 5", "audi a4",
+    "skoda octavia", "renault logan", "ford focus", "mondeo", "matiz", "nexia", "lanos",
+]
+
+
+def filter_by_vehicle_type(offers: list[RawOffer], vehicle_type: str) -> list[RawOffer]:
+    """Убирает грузовые детали из легковой выдачи и легковые из грузовой."""
+    from .normalize import normalize_text
+
+    markers = TRUCK_MARKERS if vehicle_type == "car" else CAR_MARKERS
+    result: list[RawOffer] = []
+    for offer in offers:
+        haystack = normalize_text(" ".join(filter(None, [offer.title, offer.brand or ""])))
+        if any(marker in haystack for marker in markers):
+            continue
+        result.append(offer)
+    return result
+
+
 def keyword_tokens(query: str) -> list[str]:
     tokens = [
         token
@@ -281,7 +314,7 @@ async def run_search(
     all_offers: list[RawOffer] = []
     for result in results:
         all_offers.extend(result.offers)
-    deduped = _dedupe(all_offers)
+    deduped = filter_by_vehicle_type(_dedupe(all_offers), vehicle_type)
     if keyword_mode:
         all_offers = _enrich_keywords(deduped, article, vehicle=vehicle)
     else:
