@@ -19,6 +19,22 @@ WEB_DIR = BASE_DIR / "app" / "web"
 templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
 
 
+def _rub(value) -> str:
+    if value is None:
+        return "—"
+    try:
+        from decimal import Decimal
+        number = Decimal(str(value))
+    except Exception:  # noqa: BLE001
+        return "—"
+    if number <= 0:
+        return "по запросу"
+    text = f"{number:,.2f}".replace(",", " ").replace(".", ",")
+    if text.endswith(",00"):
+        text = text[:-3]
+    return f"{text} ₽"
+
+
 def _safe_url(value: str | None) -> str:
     if not value:
         return "#"
@@ -27,6 +43,7 @@ def _safe_url(value: str | None) -> str:
 
 
 templates.env.filters["safe_url"] = _safe_url
+templates.env.filters["rub"] = _rub
 
 app = FastAPI(title="Подбор запчастей — грузовые и легковые")
 app.mount("/static", StaticFiles(directory=str(WEB_DIR / "static")), name="static")
@@ -225,6 +242,7 @@ async def api_search(
                     "title": o.title,
                     "article": o.article,
                     "brand": o.brand,
+                    "price": float(o.price) if o.price else None,
                     "availability": o.availability,
                     "delivery": o.delivery,
                     "url": o.url,

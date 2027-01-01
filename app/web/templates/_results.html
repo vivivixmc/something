@@ -20,6 +20,7 @@
         <th>Деталь</th>
         <th>Артикул / OEM</th>
         <th>Бренд</th>
+        <th>Цена</th>
         <th>Магазин</th>
         <th>Наличие</th>
         <th>Совпадение</th>
@@ -32,6 +33,7 @@
         <td class="title-cell"><span class="offer-title">{{ offer.title }}</span></td>
         <td><code class="article-code">{{ offer.article or '—' }}</code></td>
         <td>{{ offer.brand or '—' }}</td>
+        <td class="price-cell"><strong>{{ offer.price|rub }}</strong></td>
         <td>{{ offer.site_name }}</td>
         <td>{{ offer.availability or '—' }}</td>
         <td><span class="badge badge-match badge-{{ offer.match_kind }}">{{ offer.match_label }}</span></td>
