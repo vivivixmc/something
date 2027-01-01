@@ -1,65 +1,40 @@
 <div class="results-head">
   <div>
     <p class="eyebrow">Результаты поиска</p>
-    <h2 class="results-title">{{ outcome.article_input }}</h2>
-    <p class="muted">
-      {% if not is_keyword %}Код детали: <code>{{ outcome.article_norm }}</code> · {% endif %}Регион поиска: {{ outcome.region }}
-      · Проверено магазинов: {{ outcome.sites_total }}
-    </p>
+    <h2 class="results-title">{{ q }}</h2>
+    <p class="muted">Ответили {{ sites_ok }} / {{ sites_total }} поставщиков · {{ elapsed_ms }} мс</p>
   </div>
 </div>
 
-{% if best_offer %}
-<div class="client-offer-layout" id="client-offer-box">
-  {% set with_markup = true %}
-  {% include "_offer_card.html" %}
-
-  <form id="order-form" class="client-order-card" action="/order" method="post">
-    <input type="hidden" name="run_id" value="{{ outcome.run_id or '' }}">
-    <input type="hidden" name="offer_id" id="order-offer-id" value="{{ best_offer.offer_id or '' }}">
-    <input type="hidden" name="price_mode" id="order-price-mode" value="median">
-    <input type="hidden" name="article" value="{{ outcome.article_input }}">
-
-    <h3>Оформить заказ</h3>
-    <p class="muted">Заявка сразу поступит менеджеру для резервирования и выкупа запчасти.</p>
-
-    <div class="form-field">
-      <label class="field-label" for="customer_name">Ваше имя или организация</label>
-      <input id="customer_name" name="customer_name" type="text" placeholder="Иван / ООО Автопарк" required>
-    </div>
-
-    <div class="form-field">
-      <label class="field-label" for="customer_phone">Телефон / WhatsApp / Telegram</label>
-      <input id="customer_phone" name="customer_phone" type="text" placeholder="+7 (999) 000-00-00" required>
-    </div>
-
-    <div class="form-row-two">
-      <div class="form-field">
-        <label class="field-label" for="order_quantity">Количество, шт.</label>
-        <input id="order_quantity" name="quantity" type="number" min="1" max="999" value="1" required>
-      </div>
-      <div class="form-field">
-        <span class="field-label">Итого к оплате</span>
-        <div class="order-total-display" id="order-total-display">{{ (client_median_price or best_offer.client_price)|rub }}</div>
-      </div>
-    </div>
-
-    <div class="form-field">
-      <label class="field-label" for="customer_comment">Комментарий или адрес доставки</label>
-      <input id="customer_comment" name="customer_comment" type="text" placeholder="Екатеринбург, терминал ТК / срочно">
-    </div>
-
-    <button type="submit" class="btn-primary btn-order-submit">
-      <span class="btn-text">Заказать запчасть</span>
-      <span class="spinner" aria-hidden="true"></span>
-    </button>
-  </form>
+{% if offers %}
+<div class="table-wrap">
+  <table class="offers-table">
+    <thead>
+      <tr>
+        <th>Деталь</th>
+        <th>Артикул / OEM</th>
+        <th>Бренд</th>
+        <th>Магазин</th>
+        <th>Ссылка</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for offer in offers %}
+      <tr>
+        <td class="title-cell"><span class="offer-title">{{ offer.title }}</span></td>
+        <td><code class="article-code">{{ offer.article or '—' }}</code></td>
+        <td>{{ offer.brand or '—' }}</td>
+        <td>{{ offer.site_name }}</td>
+        <td><a class="btn-open" href="{{ offer.url|safe_url }}" target="_blank" rel="noopener nofollow">Открыть ↗</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
-<div id="order-feedback"></div>
 {% else %}
 <div class="empty-state">
   <div class="empty-icon">∅</div>
-  <h2>Предложений с ценой не найдено</h2>
-  <p>Проверьте правильность артикула или попробуйте другой формат OEM-номера.</p>
+  <h2>Ничего не найдено</h2>
+  <p>Попробуйте другой артикул или название детали.</p>
 </div>
 {% endif %}
