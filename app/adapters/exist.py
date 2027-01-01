@@ -53,7 +53,7 @@ class ExistAdapter(BaseAdapter):
                 url=detail_url,
             )
 
-        results = await asyncio.gather(*(load(pid, text) for pid, text in links[:20]))
+        results = await asyncio.gather(*(load(pid, text) for pid, text in links[:50]))
         return [offer for offer in results if offer is not None]
 
     @staticmethod

@@ -6,6 +6,7 @@ import logging
 import re
 import time
 from collections import defaultdict
+from decimal import Decimal
 
 from .adapters.registry import build_adapters
 from .config import get_sites_config
@@ -171,18 +172,16 @@ def _friendly_error(exc: BaseException, timeout: float) -> str:
 
 
 def _dedupe(offers: list[RawOffer]) -> list[RawOffer]:
-    best: dict[tuple[str, str], RawOffer] = {}
+    """Убираем только абсолютные дубли одной и той же ссылки; разные предложения не схлопываем."""
+    seen: set[str] = set()
+    result: list[RawOffer] = []
     for offer in offers:
-        norm = normalize_article(offer.article) or normalize_article(
-            best_article(offer.title, offer.url.replace("_", " "))
-        )
-        key = (offer.site_key, norm or offer.title.lower())
-        previous = best.get(key)
-        if previous is None:
-            best[key] = offer
+        key = offer.url or (offer.site_key, offer.title, offer.article, offer.price)
+        if key in seen:
             continue
-        continue
-    return list(best.values())
+        seen.add(key)
+        result.append(offer)
+    return result
 
 
 def _enrich(offers: list[RawOffer], requested: str) -> list[RawOffer]:
@@ -203,6 +202,8 @@ def _enrich(offers: list[RawOffer], requested: str) -> list[RawOffer]:
     offers.sort(
         key=lambda o: (
             match_rank(o.match_kind),
+            o.price is None or o.price <= 0,
+            o.price or Decimal("0"),
             o.site_name,
             o.title,
         )
