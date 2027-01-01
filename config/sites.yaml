@@ -462,7 +462,7 @@ sites:
     base_url: "https://truckmotors.ru"
     region: "Екатеринбург / РФ"
     search_url: "https://truckmotors.ru/search/?q={article}"
-    enabled: true
+    enabled: false
     timeout: 6
 
   - key: zapchastikarparts
