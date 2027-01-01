@@ -555,3 +555,13 @@ sites:
     vehicle_type: car
     enabled: true
     timeout: 10
+
+  - key: exist
+    name: "Exist"
+    adapter: exist
+    base_url: "https://exist.ru"
+    region: "Россия"
+    search_url: "https://exist.ru/Price/?pcode={article}"
+    vehicle_type: car
+    enabled: true
+    timeout: 12
