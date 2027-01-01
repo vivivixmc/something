@@ -482,3 +482,21 @@ sites:
     search_url: "https://kamazik.ru/search/?q={article}"
     enabled: true
     timeout: 8
+
+  - key: tonarauto
+    name: "Тонар Авто"
+    adapter: generic
+    base_url: "https://tonarauto.ru"
+    region: "Россия"
+    search_url: "https://tonarauto.ru/search/products?q={article}"
+    enabled: true
+    timeout: 10
+
+  - key: lorritrans
+    name: "Лорри-Транс"
+    adapter: generic
+    base_url: "https://lorritrans.ru"
+    region: "Набережные Челны"
+    search_url: "https://lorritrans.ru/catalog/?q={article}"
+    enabled: true
+    timeout: 10
