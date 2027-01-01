@@ -28,7 +28,7 @@
       event.preventDefault();
       const q = input ? input.value.trim() : "";
       if (q.length < 3) {
-        showError("Введите артикул или название детали (минимум 3 символа).");
+        showError("Enter an article or part name (at least 3 characters).");
         if (input) input.focus();
         return;
       }
@@ -42,7 +42,7 @@
         if (!response.ok) throw new Error("HTTP " + response.status);
         if (results) results.innerHTML = await response.text();
       } catch (error) {
-        showError("Ошибка поиска: " + error.message);
+        showError("Search error: " + error.message);
       } finally {
         setLoading(false);
       }
