@@ -1,36 +1,69 @@
 {% extends "base.html" %}
-{% block title %}Подбор запчастей МАЗ{% endblock %}
+{% block title %}Подбор запчастей — ГАЗ, МАЗ, КАМАЗ и грузовые авто{% endblock %}
 {% block content %}
 <section class="hero">
   <div class="hero-copy">
-    <p class="eyebrow">Личный подбор · МАЗ · {{ sites|length }} поставщиков</p>
-    <h1>Найти запчасть для МАЗ.</h1>
+    <p class="eyebrow">Поиск по всей России · {{ sites|length }} поставщиков</p>
+    <h1>Найдите запчасть по артикулу.<br><span>Выберите подходящее предложение.</span></h1>
     <p class="lead">
-      Введите артикул, OEM-номер или название детали — проверим магазины и покажем,
-      где она есть, с прямой ссылкой на предложение.
+      Введите OEM, артикул детали или ключевые слова — проверим {{ sites|length }} специализированных
+      магазинов и покажем где есть нужная деталь со ссылкой на предложение.
     </p>
   </div>
 
   <form id="search-form" class="search-card" action="/search" method="post" autocomplete="off">
+    <label class="field-label" for="article">Артикул / OEM / ключевые слова</label>
     <div class="search-row">
-      <input id="q" name="q" type="text" value="{{ q or '' }}"
-             placeholder="Например, 64221-3444010 или тормозные колодки" spellcheck="false" required minlength="3">
+      <input id="article" name="article" type="text" value="{{ article or '' }}"
+             placeholder="Например, 5320-2402010-10 или тормозные колодки" spellcheck="false" minlength="3">
       <button type="submit" class="btn-primary">
         <span class="btn-text">Найти</span>
         <span class="spinner" aria-hidden="true"></span>
       </button>
     </div>
+    <div class="search-filters">
+      <div class="form-field">
+        <label class="field-label" for="vehicle-make">Машина</label>
+        <select id="vehicle-make" name="vehicle_make">
+          <option value="">Любая</option>
+          {% for m in vehicle_makes %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="field-label" for="vehicle-model">Модель</label>
+        <select id="vehicle-model" name="vehicle_model" disabled>
+          <option value="">Любая</option>
+          {% for m, models in vehicle_makes.items() %}
+            {% for mm in models %}<option value="{{ mm }}" data-make="{{ m }}" hidden>{{ mm }}</option>{% endfor %}
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-field vin-field">
+      <label class="field-label" for="vin">VIN (необязательно) — подставит машину и модель</label>
+      <input id="vin" name="vin" type="text" maxlength="17" placeholder="Например, Y3M64220820001202" spellcheck="false">
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="region">Регион поиска</label>
+      <select id="region" name="region">
+        {% for r in regions %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+      </select>
+    </div>
   </form>
 </section>
 
+{% if error %}
+<div class="alert alert-error" role="alert">{{ error }}</div>
+{% endif %}
+
 <section id="results" class="results" aria-live="polite">
-  {% if q and not error %}
+  {% if outcome %}
     {% include "_results.html" %}
   {% else %}
     <div class="empty-state">
       <div class="empty-icon">⌕</div>
-      <h2>Введите артикул или название детали</h2>
-      <p>Поиск идёт только по запчастям для МАЗ у {{ sites|length }} поставщиков.</p>
+      <h2>Введите артикул, OEM или название детали</h2>
+      <p>Или воспользуйтесь <a href="/catalog">каталогом по машине и категориям</a>.</p>
     </div>
   {% endif %}
 </section>

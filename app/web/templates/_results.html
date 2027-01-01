@@ -1,13 +1,19 @@
 <div class="results-head">
   <div>
     <p class="eyebrow">Результаты поиска</p>
-    <h2 class="results-title">{{ q }}</h2>
-    <p class="muted">Ответили {{ sites_ok }} / {{ sites_total }} поставщиков · {{ elapsed_ms }} мс</p>
+    <h2 class="results-title">{{ outcome.article_input }}</h2>
+    <p class="muted">
+      {% if not is_keyword %}Код детали: <code>{{ outcome.article_norm }}</code> · {% endif %}Регион поиска: {{ outcome.region }}
+      · Ответили {{ outcome.sites_ok }} / {{ outcome.sites_total }} · {{ outcome.elapsed_ms }} мс
+    </p>
+  </div>
+  <div class="results-actions">
+    <a class="btn-ghost" href="/catalog">Каталог</a>
   </div>
 </div>
 
 {% if offers %}
-<div class="table-wrap">
+<div class="table-wrap" data-page-size="20">
   <table class="offers-table">
     <thead>
       <tr>
@@ -15,26 +21,52 @@
         <th>Артикул / OEM</th>
         <th>Бренд</th>
         <th>Магазин</th>
+        <th>Наличие</th>
+        <th>Совпадение</th>
         <th>Ссылка</th>
       </tr>
     </thead>
     <tbody>
       {% for offer in offers %}
-      <tr>
+      <tr data-page-row>
         <td class="title-cell"><span class="offer-title">{{ offer.title }}</span></td>
         <td><code class="article-code">{{ offer.article or '—' }}</code></td>
         <td>{{ offer.brand or '—' }}</td>
         <td>{{ offer.site_name }}</td>
-        <td><a class="btn-open" href="{{ offer.url|safe_url }}" target="_blank" rel="noopener nofollow">Открыть ↗</a></td>
+        <td>{{ offer.availability or '—' }}</td>
+        <td><span class="badge badge-match badge-{{ offer.match_kind }}">{{ offer.match_label }}</span></td>
+        <td class="actions-cell">
+          <a class="btn-open" href="{{ offer.url|safe_url }}" target="_blank" rel="noopener nofollow">Открыть ↗</a>
+        </td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+  <div class="pager-more">
+    <button type="button" class="btn-ghost" data-show-more hidden>Показать ещё</button>
+    <span class="muted" data-rows-info></span>
+  </div>
 </div>
 {% else %}
 <div class="empty-state">
   <div class="empty-icon">∅</div>
-  <h2>Ничего не найдено</h2>
-  <p>Попробуйте другой артикул или название детали.</p>
+  <h2>Предложений не найдено</h2>
+  <p>Попробуйте другой артикул, название детали или регион поиска.</p>
 </div>
 {% endif %}
+
+<details class="sites-details">
+  <summary>Статусы магазинов ({{ outcome.sites_total }})</summary>
+  <div class="sites-grid">
+    {% for site in site_stats %}
+    <div class="site-card {% if site.error %}site-fail{% elif site.offers %}site-ok{% else %}site-empty{% endif %}">
+      <div class="site-card-head">
+        <strong>{{ site.site_name }}</strong>
+        <span class="site-status">{% if site.error %}ошибка{% elif site.offers %}ok{% else %}нет{% endif %}</span>
+      </div>
+      <div class="site-card-meta"><span>{{ site.region }}</span><span>{{ site.elapsed_ms }} мс</span></div>
+      <div class="site-card-count">{{ site.offers|length }} предл.</div>
+    </div>
+    {% endfor %}
+  </div>
+</details>

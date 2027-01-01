@@ -54,6 +54,42 @@ def test_enrich_keywords_single_word():
     assert [o.site_name for o in kept] == ["A", "B"]
 
 
+def test_enrich_keywords_vehicle_filter():
+    offers = [
+        _offer("Патрубок радиатора КАМАЗ 5320", site="A"),
+        _offer("Патрубок радиатора ГАЗ", site="B"),
+        _offer("Патрубок радиатора", site="C"),
+    ]
+    kept = _enrich_keywords(offers, "патрубок", vehicle="КАМАЗ 5320")
+    assert [o.site_name for o in kept] == ["A"]
+
+
+def test_enrich_keywords_vehicle_prefers_exact_model():
+    offers = [
+        _offer("Патрубок МАЗ 6422", site="A"),
+        _offer("Патрубок МАЗ 5335", site="B"),
+    ]
+    kept = _enrich_keywords(offers, "патрубок", vehicle="МАЗ 6422")
+    assert [o.site_name for o in kept] == ["A"]
+
+
+def test_enrich_keywords_vehicle_falls_back_to_make():
+    offers = [
+        _offer("Патрубок радиатора МАЗ", site="A"),
+        _offer("Патрубок радиатора КАМАЗ", site="B"),
+    ]
+    kept = _enrich_keywords(offers, "патрубок", vehicle="МАЗ 6422")
+    assert [o.site_name for o in kept] == ["A"]
+
+
+def test_enrich_keywords_vehicle_alias():
+    offers = [
+        _offer("Патрубок ВОЛЬВО FH", site="A"),
+        _offer("Патрубок КАМАЗ", site="B"),
+    ]
+    kept = _enrich_keywords(offers, "патрубок", vehicle="Volvo")
+    assert [o.site_name for o in kept] == ["A"]
+
 def test_enrich_keywords_prefers_head_matches():
     offers = [
         _offer("Кольцо уплотнительное компрессора VOLVO FH12", site="A", price="25"),
@@ -95,6 +131,16 @@ def test_enrich_keywords_turbo_alias():
     assert "C" in sites
     assert "A" not in sites
 
+def test_site_in_region_all_russia_and_city():
+    from app.pipeline import ALL_RUSSIA, site_in_region
+
+    assert site_in_region("Москва", ALL_RUSSIA)
+    assert site_in_region("Москва", "Москва")
+    assert not site_in_region("Набережные Челны", "Москва")
+    assert site_in_region("Россия", "Москва")
+    assert site_in_region("Екатеринбург / РФ", "Москва")
+
+
 def test_short_brand_does_not_match_inside_word():
     from app.pipeline import _token_matches
 
@@ -102,6 +148,14 @@ def test_short_brand_does_not_match_inside_word():
     assert _token_matches("ман", "запчасти ман tgx")
     assert _token_matches("маз", "маз 6422")
 
+
+def test_new_categories_and_makes_exist():
+    from app.catalog import PART_CATEGORIES, category_phrase
+    from app.vehicles import VEHICLE_MAKES
+
+    assert len(PART_CATEGORIES) >= 15
+    assert category_phrase("brake_pads") == "тормозные колодки"
+    assert "Scania" in VEHICLE_MAKES and "MAN" in VEHICLE_MAKES and "Mercedes-Benz" in VEHICLE_MAKES
 
 def test_exclude_words_drop_wrong_parts():
     from app.pipeline import _enrich_keywords

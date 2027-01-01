@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 import time
@@ -16,10 +17,20 @@ from .vehicles import VEHICLE_ALIASES
 
 logger = logging.getLogger(__name__)
 
-MAKE_FILTER = "МАЗ"
+ALL_RUSSIA = "Вся Россия"
+
+
+def site_in_region(site_region: str, selected: str) -> bool:
+    """Поставщик участвует в поиске, если регион выбран «Вся Россия» или поставщик федеральный/в выбранном городе."""
+    if not selected or selected == ALL_RUSSIA:
+        return True
+    value = site_region or ""
+    return selected in value or "Россия" in value or "РФ" in value
 
 _WORD_SPLIT_RE = re.compile(r"[^0-9A-Za-zА-Яа-яЁё]+")
 _KEYWORD_STOP_WORDS = {"для", "или", "под", "при", "без", "шт", "штук", "новый", "новая", "новые"}
+
+# Синонимы названий деталей: турбина = турбокомпрессор = ТКР.
 _PART_ALIASES: dict[str, list[str]] = {
     "турбина": ["турбокомпрессор", "ткр"],
     "турбокомпрессор": ["турбина", "ткр"],
@@ -27,15 +38,12 @@ _PART_ALIASES: dict[str, list[str]] = {
 }
 
 
-def keyword_tokens(query: str) -> list[str]:
-    return [
-        token
-        for token in _WORD_SPLIT_RE.split(normalize_text(query))
-        if len(token) >= 3 and token not in _KEYWORD_STOP_WORDS
-    ]
+def _part_variants(token: str) -> tuple[str, ...]:
+    return (token, *_PART_ALIASES.get(token, []))
 
 
 def is_keyword_query(query: str) -> bool:
+    """Поиск по словам (напр. «тормозные колодки») вместо артикула/OEM."""
     cleaned = clean_article(query)
     if not cleaned:
         return False
@@ -45,18 +53,22 @@ def is_keyword_query(query: str) -> bool:
     return bool(norm) and not any(ch.isdigit() for ch in norm)
 
 
-def _part_variants(token: str) -> tuple[str, ...]:
-    return (token, *_PART_ALIASES.get(token, []))
+def keyword_tokens(query: str) -> list[str]:
+    tokens = [
+        token
+        for token in _WORD_SPLIT_RE.split(normalize_text(query))
+        if len(token) >= 3 and token not in _KEYWORD_STOP_WORDS
+    ]
+    return tokens
 
 
 def _token_matches(token: str, haystack: str) -> bool:
+    # Простое усечение окончаний: «колодки» -> «колод», «тормозная» -> «тормо».
+    # Начало слова обязательно, чтобы «маз» не находился внутри «камаз».
+    # Короткие слова («ман», «даф») совпадают только целиком, иначе «ман» находит «манжета».
     stem = token if len(token) <= 5 else token[:5]
     ending = r"(?![0-9a-zа-яё])" if len(token) <= 4 else ""
     return re.search(r"(?<![0-9a-zа-яё])" + re.escape(stem) + ending, haystack) is not None
-
-
-def _part_token_matches(token: str, haystack: str) -> bool:
-    return any(_token_matches(variant, haystack) for variant in _part_variants(token))
 
 
 def _vehicle_token_matches(token: str, haystack: str) -> bool:
@@ -64,17 +76,12 @@ def _vehicle_token_matches(token: str, haystack: str) -> bool:
     return any(_token_matches(variant, haystack) for variant in variants)
 
 
-def _head_token_match(tokens: list[str], haystack: str) -> bool:
-    for token in tokens:
-        for variant in _part_variants(token):
-            stem = variant if len(variant) <= 5 else variant[:5]
-            match = re.search(r"(?<![0-9a-zа-яё])" + re.escape(stem), haystack)
-            if match and match.start() <= 2:
-                return True
-    return False
+def _part_token_matches(token: str, haystack: str) -> bool:
+    return any(_token_matches(variant, haystack) for variant in _part_variants(token))
 
 
 def _excludes_for(query: str) -> list[str]:
+    """Стоп-слова для запроса: берём самую длинную подкатегорию, с которой начинается запрос."""
     from .catalog import PART_EXCLUDES
 
     normalized = normalize_text(query)
@@ -87,53 +94,25 @@ def _excludes_for(query: str) -> list[str]:
     return best
 
 
-def _dedupe(offers: list[RawOffer]) -> list[RawOffer]:
-    best: dict[tuple[str, str], RawOffer] = {}
-    for offer in offers:
-        norm = normalize_article(offer.article) or normalize_article(
-            best_article(offer.title, offer.url.replace("_", " "))
-        )
-        key = (offer.site_key, norm or offer.title.lower())
-        previous = best.get(key)
-        if previous is None:
-            best[key] = offer
-            continue
-        prev_price = previous.price
-        new_price = offer.price
-        if new_price is not None and new_price > 0 and (prev_price is None or prev_price <= 0 or new_price < prev_price):
-            best[key] = offer
-        elif prev_price is None and new_price is not None:
-            best[key] = offer
-    return list(best.values())
-
-
-def _enrich(offers: list[RawOffer], requested: str) -> list[RawOffer]:
-    for offer in offers:
-        found = offer.article
-        if not looks_like_article(found):
-            found = best_article(offer.title, offer.url.replace("_", " "))
-            offer.article = found
-        match = match_article(requested, found, offer.title)
-        offer.match_kind = match.kind
-        offer.match_score = match.score
-        offer.match_label = match.label
-    offers = [o for o in offers if o.match_kind in {"exact", "variant", "analog"}]
-    offers.sort(
-        key=lambda o: (
-            match_rank(o.match_kind),
-            o.price is None or o.price <= 0,
-            o.price or 0,
-            o.site_name,
-        )
-    )
-    return offers
+def _head_token_match(tokens: list[str], haystack: str) -> bool:
+    """Деталь названа в начале заголовка: «Компрессор ...», а не «Кольцо ... компрессора»."""
+    for token in tokens:
+        for variant in _part_variants(token):
+            stem = variant if len(variant) <= 5 else variant[:5]
+            match = re.search(r"(?<![0-9a-zа-яё])" + re.escape(stem), haystack)
+            if match and match.start() <= 2:
+                return True
+    return False
 
 
 def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = None) -> list[RawOffer]:
+    """Оставляет предложения со словами запроса; машина фильтрует строго, а если ничего не осталось — мягко."""
     tokens = keyword_tokens(query)
     vehicle_tokens = keyword_tokens(vehicle) if vehicle else []
     if not tokens:
         return offers
+    total = len(tokens) + len(vehicle_tokens)
+
     excludes = _excludes_for(query)
     candidates: list[tuple[RawOffer, int, int, str]] = []
     for offer in offers:
@@ -148,6 +127,7 @@ def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = N
         vehicle_matched = sum(1 for token in vehicle_tokens if _vehicle_token_matches(token, haystack))
         candidates.append((offer, matched, vehicle_matched, haystack))
 
+    # Сначала все слова запроса, затем большинство, затем хоть одно.
     half = max(1, (len(tokens) + 1) // 2)
     full = [item for item in candidates if item[1] >= len(tokens)]
     majority = [item for item in candidates if item[1] >= half]
@@ -156,14 +136,11 @@ def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = N
     if vehicle_tokens:
         strict = [item for item in chosen if item[2] >= len(vehicle_tokens)]
         loose = [item for item in chosen if item[2] >= 1]
-        # Для личного поиска по МАЗ:
-        # предложения с маркой в названии идут первыми, но не отбрасываем остальные —
-        # в каталогах применяемость МАЗ часто указана отдельным полем, а не в названии.
-        chosen = sorted(
-            chosen,
-            key=lambda item: (-item[2], item[0].site_name, item[0].title),
-        )
+        # Если марка/модель в названиях не встречается, всё равно показываем
+        # совпадения по категории — они часто подходят, просто без указания марки.
+        chosen = strict or loose or chosen
 
+    # Если деталь названа в начале хотя бы одного заголовка - оставляем только такие.
     head = [item for item in chosen if _head_token_match(tokens, item[3])]
     if head:
         chosen = head
@@ -171,10 +148,10 @@ def _enrich_keywords(offers: list[RawOffer], query: str, vehicle: str | None = N
     kept: list[RawOffer] = []
     for offer, matched, vehicle_matched, _haystack in chosen:
         offer.match_kind = "keyword"
-        offer.match_score = int((matched + vehicle_matched) * 100 / (len(tokens) + len(vehicle_tokens)))
+        offer.match_score = int((matched + vehicle_matched) * 100 / total)
         offer.match_label = "по словам"
         kept.append(offer)
-    kept.sort(key=lambda o: (o.price is None or o.price <= 0, o.price or 0, o.site_name))
+    kept.sort(key=lambda o: (o.site_name, o.title))
     return kept
 
 
@@ -193,21 +170,77 @@ def _friendly_error(exc: BaseException, timeout: float) -> str:
     return message[:220]
 
 
-async def run_search(article: str, vehicle: str | None = MAKE_FILTER) -> SearchOutcome:
+def _dedupe(offers: list[RawOffer]) -> list[RawOffer]:
+    best: dict[tuple[str, str], RawOffer] = {}
+    for offer in offers:
+        norm = normalize_article(offer.article) or normalize_article(
+            best_article(offer.title, offer.url.replace("_", " "))
+        )
+        key = (offer.site_key, norm or offer.title.lower())
+        previous = best.get(key)
+        if previous is None:
+            best[key] = offer
+            continue
+        continue
+    return list(best.values())
+
+
+def _enrich(offers: list[RawOffer], requested: str) -> list[RawOffer]:
+    for offer in offers:
+        found = offer.article
+        if not looks_like_article(found):
+            found = best_article(offer.title, offer.url.replace("_", " "))
+            offer.article = found
+        match = match_article(requested, found, offer.title)
+        offer.match_kind = match.kind
+        offer.match_score = match.score
+        offer.match_label = match.label
+    offers = [
+        offer
+        for offer in offers
+        if offer.match_kind in {"exact", "variant", "analog"}
+    ]
+    offers.sort(
+        key=lambda o: (
+            match_rank(o.match_kind),
+            o.site_name,
+            o.title,
+        )
+    )
+    return offers
+
+
+async def run_search(article: str, region: str | None = None, vehicle: str | None = None) -> SearchOutcome:
     started = time.monotonic()
     sites = get_sites_config()
-    adapters = build_adapters(sites.enabled_sites())
+    region_name = region or ALL_RUSSIA
+    adapters = build_adapters([s for s in sites.enabled_sites() if site_in_region(s.region, region_name)])
+    requested_norm = normalize_article(article)
     keyword_mode = is_keyword_query(article)
-
-    # Марку/модель не добавляем в поисковую фразу: магазины ищут точное совпадение.
+    # Марку/модель не добавляем в поисковую фразу: магазины ищут точное совпадение,
+    # и «шатун Scania R440» даёт 0. Машина работает только фильтром в _enrich_keywords.
     shop_query = article
+    if keyword_mode:
+        from .vehicles import VEHICLE_MAKES
 
+        tokens = keyword_tokens(article)
+        vehicle_words: set[str] = set()
+        for word in tokens:
+            word_lower = word.lower()
+            if word_lower in VEHICLE_MAKES or any(word_lower == m.lower() for models in VEHICLE_MAKES.values() for m in models):
+                vehicle_words.add(word_lower)
+        if vehicle_words:
+            cleaned_tokens = [w for w in tokens if w.lower() not in vehicle_words]
+            if cleaned_tokens:
+                shop_query = " ".join(cleaned_tokens)
+                if not vehicle:
+                    vehicle = " ".join(sorted(vehicle_words))
     results: list[SiteResult] = []
 
     async with HttpClient() as http:
         sem = asyncio.Semaphore(http.settings.max_concurrency)
 
-        async def run_one(adapter) -> SiteResult:
+        async def run_one(adapter) -> SiteResult:  # type: ignore[no-untyped-def]
             async with sem:
                 site_started = time.monotonic()
                 timeout = adapter.config.timeout
@@ -236,18 +269,26 @@ async def run_search(article: str, vehicle: str | None = MAKE_FILTER) -> SearchO
     for result in results:
         all_offers.extend(result.offers)
     deduped = _dedupe(all_offers)
-    all_offers = _enrich_keywords(deduped, article, vehicle=vehicle) if keyword_mode else _enrich(deduped, article)
+    if keyword_mode:
+        all_offers = _enrich_keywords(deduped, article, vehicle=vehicle)
+    else:
+        all_offers = _enrich(deduped, article)
 
+    # Разложить обогащённые предложения обратно по сайтам, чтобы статусы были точными.
     by_site: dict[str, list[RawOffer]] = defaultdict(list)
     for offer in all_offers:
         by_site[offer.site_key].append(offer)
     for result in results:
         result.offers = by_site.get(result.site_key, [])
 
-    return SearchOutcome(
+    elapsed_ms = int((time.monotonic() - started) * 1000)
+    outcome = SearchOutcome(
         article_input=article,
-        article_norm=normalize_article(article),
-        region=vehicle or "",
+        article_norm=requested_norm,
+        region=region_name,
         results=results,
-        elapsed_ms=int((time.monotonic() - started) * 1000),
+        elapsed_ms=elapsed_ms,
     )
+    return outcome
+
+
