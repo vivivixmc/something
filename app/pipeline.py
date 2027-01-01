@@ -210,11 +210,23 @@ def _enrich(offers: list[RawOffer], requested: str) -> list[RawOffer]:
     return offers
 
 
-async def run_search(article: str, region: str | None = None, vehicle: str | None = None) -> SearchOutcome:
+async def run_search(
+    article: str,
+    region: str | None = None,
+    vehicle: str | None = None,
+    vehicle_type: str = "truck",
+) -> SearchOutcome:
     started = time.monotonic()
     sites = get_sites_config()
     region_name = region or ALL_RUSSIA
-    adapters = build_adapters([s for s in sites.enabled_sites() if site_in_region(s.region, region_name)])
+    adapters = build_adapters(
+        [
+            s
+            for s in sites.enabled_sites()
+            if s.vehicle_type in {vehicle_type, "both"}
+            and site_in_region(s.region, region_name)
+        ]
+    )
     requested_norm = normalize_article(article)
     keyword_mode = is_keyword_query(article)
     # Марку/модель не добавляем в поисковую фразу: магазины ищут точное совпадение,

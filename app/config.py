@@ -45,6 +45,7 @@ class SiteConfig(BaseModel):
     search_url: str = ""
     enabled: bool = True
     timeout: float = 30.0
+    vehicle_type: str = "truck"  # truck | car
     options: dict = Field(default_factory=dict)
 
 
@@ -52,8 +53,12 @@ class SitesConfig(BaseModel):
     region: RegionConfig = Field(default_factory=RegionConfig)
     sites: list[SiteConfig] = Field(default_factory=list)
 
-    def enabled_sites(self) -> list[SiteConfig]:
-        return [s for s in self.sites if s.enabled]
+    def enabled_sites(self, vehicle_type: str | None = None) -> list[SiteConfig]:
+        return [
+            s
+            for s in self.sites
+            if s.enabled and (vehicle_type is None or s.vehicle_type in {vehicle_type, "both"})
+        ]
 
 
 @lru_cache(maxsize=1)

@@ -18,6 +18,7 @@ sites:
     base_url: "https://remzapchasti.ru"
     region: "Москва"
     search_url: "https://remzapchasti.ru/katalog/?query={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 18
 
@@ -27,6 +28,7 @@ sites:
     base_url: "https://nochnoj.ru"
     region: "Москва"
     search_url: "https://nochnoj.ru/catalog/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 18
 
@@ -36,6 +38,7 @@ sites:
     base_url: "https://kamarik.ru"
     region: "Набережные Челны"
     search_url: "https://kamarik.ru/search/?find={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 18
 
@@ -45,6 +48,7 @@ sites:
     base_url: "https://arz-detal.ru"
     region: "Россия"
     search_url: "https://arz-detal.ru/search/?find={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 18
 
@@ -54,6 +58,7 @@ sites:
     base_url: "https://www.opex.ru"
     region: "Москва / Балашиха"
     search_url: "https://www.opex.ru/search/?t=simple&q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 20
 
@@ -63,6 +68,7 @@ sites:
     base_url: "https://auto-rota.ru"
     region: "Москва"
     search_url: "https://auto-rota.ru/catalog/search/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 18
 
@@ -72,6 +78,7 @@ sites:
     base_url: "https://www.autoopt.ru"
     region: "Москва"
     search_url: "https://www.autoopt.ru/search/index?search={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 20
 
@@ -81,6 +88,7 @@ sites:
     base_url: "https://top-diesel.ru"
     region: "Москва"
     search_url: "https://top-diesel.ru/catalog/search.php?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 18
 
@@ -90,6 +98,7 @@ sites:
     base_url: "https://shop.yarkamp.ru"
     region: "Ярославль"
     search_url: "https://shop.yarkamp.ru/shop/search?term={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 20
 
@@ -99,6 +108,7 @@ sites:
     base_url: "https://hardkam.ru"
     region: "Набережные Челны"
     search_url: "https://hardkam.ru/product/{article}"
+    vehicle_type: truck
     enabled: true
     timeout: 25
 
@@ -109,6 +119,7 @@ sites:
     base_url: "https://gazkamaz.ru"
     region: "Екатеринбург / РФ"
     search_url: "https://gazkamaz.ru/search/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
@@ -145,6 +156,7 @@ sites:
     base_url: "https://azkamaz.ru"
     region: "Набережные Челны"
     search_url: "https://azkamaz.ru/search/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
@@ -154,6 +166,7 @@ sites:
     base_url: "https://maxdetal.ru"
     region: "Набережные Челны"
     search_url: "https://maxdetal.ru/catalog/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
@@ -163,6 +176,7 @@ sites:
     base_url: "https://koriphey.ru"
     region: "Набережные Челны"
     search_url: "https://koriphey.ru/search/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
@@ -226,6 +240,7 @@ sites:
     base_url: "https://gaz-detal.ru"
     region: "Нижний Новгород"
     search_url: "https://gaz-detal.ru/search/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
@@ -281,6 +296,7 @@ sites:
     base_url: "https://belak.ru"
     region: "Санкт-Петербург / РФ"
     search_url: "https://belak.ru/catalog/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
@@ -299,6 +315,7 @@ sites:
     base_url: "https://dali-avto.ru"
     region: "Москва"
     search_url: "https://dali-avto.ru/catalog/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
@@ -326,6 +343,7 @@ sites:
     base_url: "https://smtrucker.ru"
     region: "Новосибирск / Урал"
     search_url: "https://smtrucker.ru/catalog/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
@@ -335,6 +353,7 @@ sites:
     base_url: "https://gruz-shop.ru"
     region: "Москва"
     search_url: "https://gruz-shop.ru/search/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
@@ -344,17 +363,22 @@ sites:
     base_url: "https://www.etsp.ru"
     region: "Екатеринбург / РФ"
     search_url: "https://www.etsp.ru/search/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
   - key: avtoall
     name: "AvtoALL"
-    adapter: avtoall
+    adapter: generic
     base_url: "https://www.avtoall.ru"
     region: "Москва"
-    search_url: "https://www.avtoall.ru/search/?GlobalFilterForm[name]={article}"
+    search_url: "https://www.avtoall.ru/search/?GlobalFilterForm[namearticle]={article}"
+    vehicle_type: both
     enabled: true
     timeout: 6
+    options:
+      title: [".item-name a", ".item-name"]
+      article: [".item-code", ".article"]
 
   - key: pasker
     name: "АвтоПаскер"
@@ -371,6 +395,7 @@ sites:
     base_url: "https://www.konsulavto.ru"
     region: "Москва"
     search_url: "https://www.konsulavto.ru/search?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
@@ -399,6 +424,7 @@ sites:
     base_url: "https://truckdetal.ru"
     region: "Россия"
     search_url: "https://truckdetal.ru/search/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
@@ -408,6 +434,7 @@ sites:
     base_url: "https://soyuzdetaley.com"
     region: "Москва"
     search_url: "https://soyuzdetaley.com/search?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
@@ -417,6 +444,7 @@ sites:
     base_url: "https://parts.sotrans.ru"
     region: "Санкт-Петербург / РФ"
     search_url: "https://parts.sotrans.ru/search/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 6
 
@@ -471,8 +499,12 @@ sites:
     base_url: "https://zapchasti-carparts.ru"
     region: "Россия"
     search_url: "https://zapchasti-carparts.ru/catalog/?q={article}"
+    vehicle_type: both
     enabled: true
     timeout: 8
+    options:
+      title: [".product-name"]
+      article: [".product-card-article-number"]
 
   - key: kamazik
     name: "Камазик"
@@ -480,6 +512,7 @@ sites:
     base_url: "https://kamazik.ru"
     region: "Россия"
     search_url: "https://kamazik.ru/search/?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 8
 
@@ -489,6 +522,7 @@ sites:
     base_url: "https://tonarauto.ru"
     region: "Россия"
     search_url: "https://tonarauto.ru/search/products?q={article}"
+    vehicle_type: truck
     enabled: true
     timeout: 10
 
@@ -498,5 +532,26 @@ sites:
     base_url: "https://lorritrans.ru"
     region: "Набережные Челны"
     search_url: "https://lorritrans.ru/catalog/?q={article}"
+    vehicle_type: truck
+    enabled: true
+    timeout: 10
+
+  - key: autoprofi
+    name: "АвтоПрофи"
+    adapter: generic
+    base_url: "https://autoprofi.ru"
+    region: "Россия"
+    search_url: "https://autoprofi.ru/catalog/?q={article}"
+    vehicle_type: car
+    enabled: true
+    timeout: 10
+
+  - key: partsvag
+    name: "Parts-VAG"
+    adapter: generic
+    base_url: "https://parts-vag.ru"
+    region: "Россия"
+    search_url: "https://parts-vag.ru/catalog?q={article}"
+    vehicle_type: car
     enabled: true
     timeout: 10

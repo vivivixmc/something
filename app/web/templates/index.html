@@ -1,17 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Подбор запчастей — ГАЗ, МАЗ, КАМАЗ и грузовые авто{% endblock %}
+{% block title %}Подбор запчастей для {% if vehicle_type == 'truck' %}грузовых{% else %}легковых{% endif %} машин{% endblock %}
 {% block content %}
 <section class="hero">
   <div class="hero-copy">
-    <p class="eyebrow">Поиск по всей России · {{ sites|length }} поставщиков</p>
-    <h1>Найдите запчасть по артикулу.<br><span>Выберите подходящее предложение.</span></h1>
+    <p class="eyebrow">
+      {% if vehicle_type == 'truck' %}Грузовые машины{% else %}Легковые машины{% endif %}
+      · {{ sites|length }} поставщиков
+    </p>
+    <h1>Найдите запчасть по артикулу.<br><span>Или выберите категорию и машину.</span></h1>
     <p class="lead">
-      Введите OEM, артикул детали или ключевые слова — проверим {{ sites|length }} специализированных
-      магазинов и покажем где есть нужная деталь со ссылкой на предложение.
+      Введите OEM, артикул, название детали или производителя — проверим магазины и покажем,
+      где есть нужная деталь, со ссылкой на предложение.
     </p>
   </div>
 
   <form id="search-form" class="search-card" action="/search" method="post" autocomplete="off">
+    <input type="hidden" name="vehicle_type" value="{{ vehicle_type }}">
     <label class="field-label" for="article">Артикул / OEM / ключевые слова</label>
     <div class="search-row">
       <input id="article" name="article" type="text" value="{{ article or '' }}"
@@ -39,15 +43,41 @@
         </select>
       </div>
     </div>
-    <div class="form-field vin-field">
-      <label class="field-label" for="vin">VIN (необязательно) — подставит машину и модель</label>
-      <input id="vin" name="vin" type="text" maxlength="17" placeholder="Например, Y3M64220820001202" spellcheck="false">
+    <div class="search-filters">
+      <div class="form-field">
+        <label class="field-label" for="category">Категория запчасти</label>
+        <select id="category" name="category">
+          <option value="">Не выбрана</option>
+          {% for group, items in part_categories.items() %}
+          <optgroup label="{{ group }}">
+            {% for key, phrase in items.items() %}
+            <option value="{{ key }}">{{ phrase }}</option>
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="field-label" for="manufacturer">Производитель запчасти</label>
+        <input id="manufacturer" name="manufacturer" type="text" list="manufacturers-list"
+               placeholder="Например, ЯЗДА" autocomplete="off">
+        <datalist id="manufacturers-list">
+          {% for item in manufacturers %}<option value="{{ item }}"></option>{% endfor %}
+        </datalist>
+      </div>
     </div>
-    <div class="form-field">
-      <label class="field-label" for="region">Регион поиска</label>
-      <select id="region" name="region">
-        {% for r in regions %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
-      </select>
+    <div class="search-filters">
+      <div class="form-field">
+        <label class="field-label" for="vin">VIN (необязательно)</label>
+        <input id="vin" name="vin" type="text" maxlength="17" spellcheck="false"
+               placeholder="{% if vehicle_type == 'truck' %}Y3M64220820001202{% else %}XTA210190P1234567{% endif %}">
+      </div>
+      <div class="form-field">
+        <label class="field-label" for="region">Регион поиска</label>
+        <select id="region" name="region">
+          {% for r in regions %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+        </select>
+      </div>
     </div>
   </form>
 </section>
@@ -62,8 +92,8 @@
   {% else %}
     <div class="empty-state">
       <div class="empty-icon">⌕</div>
-      <h2>Введите артикул, OEM или название детали</h2>
-      <p>Или воспользуйтесь <a href="/catalog">каталогом по машине и категориям</a>.</p>
+      <h2>Введите артикул или выберите категорию</h2>
+      <p>Поиск идёт по {% if vehicle_type == 'truck' %}грузовым{% else %}легковым{% endif %} машинам у {{ sites|length }} поставщиков.</p>
     </div>
   {% endif %}
 </section>

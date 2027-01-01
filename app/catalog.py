@@ -164,8 +164,8 @@ PART_CATEGORIES: dict[str, dict[str, str]] = {
 }
 
 
-def category_phrase(key: str) -> str:
-    for group in PART_CATEGORIES.values():
+def category_phrase(key: str, categories: dict[str, dict[str, str]] | None = None) -> str:
+    for group in (categories or PART_CATEGORIES).values():
         if key in group:
             return group[key]
     return ""
@@ -222,4 +222,76 @@ PART_EXCLUDES: dict[str, list[str]] = {
     "компрессор воздушный": ["воздуховод", "осушител", "кондиционер"],
     "осушитель воздуха": ["воздуховод"],
     "сцепное устройство": ["сцепление"],
+}
+
+CAR_CATEGORIES: dict[str, dict[str, str]] = {
+    "Двигатель": {
+        "car_pistons": "поршень",
+        "car_rings": "кольца поршневые",
+        "car_bearings": "вкладыши",
+        "car_timing": "ремень ГРМ",
+        "car_chain": "цепь ГРМ",
+        "car_water_pump": "помпа",
+        "car_gasket": "прокладка ГБЦ",
+        "car_spark": "свеча зажигания",
+        "car_coil": "катушка зажигания",
+        "car_mounts": "опора двигателя",
+    },
+    "Тормозная система": {
+        "car_pads": "тормозные колодки",
+        "car_discs": "тормозной диск",
+        "car_caliper": "суппорт",
+        "car_cylinder": "тормозной цилиндр",
+        "car_hose": "шланг тормозной",
+        "car_abs": "датчик ABS",
+        "car_fluid": "тормозная жидкость",
+    },
+    "Подвеска": {
+        "car_shock": "амортизатор",
+        "car_silent": "сайлентблок",
+        "car_ball": "шаровая опора",
+        "car_tie": "рулевая тяга",
+        "car_strut": "стойка подвески",
+        "car_spring": "пружина подвески",
+        "car_stabilizer": "стойка стабилизатора",
+        "car_bearing": "подшипник ступицы",
+        "car_cv": "ШРУС",
+        "car_boot": "пыльник ШРУС",
+    },
+    "Фильтры и ТО": {
+        "car_oil_filter": "фильтр масляный",
+        "car_air_filter": "фильтр воздушный",
+        "car_cabin_filter": "фильтр салона",
+        "car_fuel_filter": "фильтр топливный",
+        "car_oil": "масло моторное",
+        "car_antifreeze": "антифриз",
+    },
+    "Электрика": {
+        "car_battery": "аккумулятор",
+        "car_alternator": "генератор",
+        "car_starter": "стартер",
+        "car_sensor": "датчик",
+        "car_relay": "реле",
+        "car_lamp": "лампа",
+        "car_wiper": "щётки стеклоочистителя",
+    },
+    "Топливо и выхлоп": {
+        "car_fuel_pump": "насос топливный",
+        "car_injector": "форсунка",
+        "car_muffler": "глушитель",
+        "car_catalyst": "катализатор",
+    },
+    "Трансмиссия": {
+        "car_clutch": "сцепление",
+        "car_gearbox": "коробка передач",
+        "car_axle": "приводной вал",
+    },
+    "Кузов и свет": {
+        "car_headlight": "фара",
+        "car_mirror": "зеркало",
+        "car_bumper": "бампер",
+        "car_fender": "крыло",
+        "car_hood": "капот",
+        "car_handle": "ручка двери",
+    },
 }

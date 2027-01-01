@@ -4,23 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Подбор запчастей{% endblock %}</title>
-  <meta name="description" content="Поиск запчастей ГАЗ, МАЗ, КАМАЗ и грузовых автомобилей по артикулу и каталогу у поставщиков по всей России.">
   <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="/">
+      <a class="brand" href="/trucks">
         <span class="brand-mark">ЗЧ</span>
-        <span><strong>Запчасти.Маркет</strong><small>{{ sites|length }} ПОСТАВЩИКОВ · ПОИСК ПО РОССИИ</small></span>
+        <span><strong>Запчасти.Маркет</strong><small>ПОИСК ПО РОССИИ · {{ sites|length }} ПОСТАВЩИКОВ</small></span>
       </a>
       <nav class="topbar-nav" aria-label="Навигация">
-        <a class="nav-pill {% if request.url.path == '/' or request.url.path == '/search' %}is-active{% endif %}" href="/">
-          Поиск по артикулу
-        </a>
-        <a class="nav-pill {% if request.url.path.startswith('/catalog') %}is-active{% endif %}" href="/catalog">
-          Каталог по машине
-        </a>
+        <a class="nav-pill {% if vehicle_type == 'truck' %}is-active{% endif %}" href="/trucks">Грузовые машины</a>
+        <a class="nav-pill {% if vehicle_type == 'car' %}is-active{% endif %}" href="/cars">Легковые машины</a>
       </nav>
       <div class="topbar-meta">
         <span class="region-badge" title="Поиск по всей России"><span class="dot"></span>Поиск по России</span>
@@ -32,8 +27,8 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <p>Поиск предложений у {{ sites|length }} специализированных поставщиков грузовых запчастей.</p>
-      <p class="muted">Проверяйте appliesмость детали и OEM-артикул перед заказом.</p>
+      <p>Поиск предложений у {{ sites|length }} специализированных поставщиков запчастей.</p>
+      <p class="muted">Проверяйте применяемость детали и OEM-артикул перед заказом.</p>
     </div>
   </footer>
 

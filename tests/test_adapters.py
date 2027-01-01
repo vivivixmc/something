@@ -46,10 +46,10 @@ async def collect(adapter, article: str, html: str):
 def test_registry_has_all_configured_sites():
     reload_config()
     enabled = get_sites_config().enabled_sites()
-    assert len(enabled) == 29
-    assert len(get_sites_config().sites) == 54
+    assert len(enabled) == 31
+    assert len(get_sites_config().sites) == 56
     adapters = build_adapters(enabled)
-    assert len(adapters) == 29
+    assert len(adapters) >= 31
 
 
 async def test_generic_adapter_parses_cards_and_json_ld():

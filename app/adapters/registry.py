@@ -55,6 +55,10 @@ GENERIC_SITE_KEYS: tuple[str, ...] = (
     "dizelpart",
     "spectehzap",
     "uralkamaz",
+    "tonarauto",
+    "lorritrans",
+    "autoprofi",
+    "partsvag",
 )
 
 ADAPTERS: dict[str, type[BaseAdapter]] = {
