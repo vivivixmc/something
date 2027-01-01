@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Подбор запчастей для {% if vehicle_type == 'truck' %}грузовых{% else %}легковых{% endif %} машин{% endblock %}
+{% block title %}Подбор запчастей для {% if vehicle_type == 'truck' %}грузовых{% elif vehicle_type == 'car' %}легковых{% else %}грузовых с разборок{% endif %} машин{% endblock %}
 {% block content %}
 <section class="hero">
   <div class="hero-copy">
     <p class="eyebrow">
-      {% if vehicle_type == 'truck' %}Грузовые машины{% else %}Легковые машины{% endif %}
+      {% if vehicle_type == 'truck' %}Грузовые машины{% elif vehicle_type == 'car' %}Легковые машины{% else %}Грузовые запчасти с разборок{% endif %}
       · {{ sites|length }} поставщиков
     </p>
     <h1>Найдите запчасть по артикулу.<br><span>Или выберите категорию и машину.</span></h1>

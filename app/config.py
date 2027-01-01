@@ -54,11 +54,13 @@ class SitesConfig(BaseModel):
     sites: list[SiteConfig] = Field(default_factory=list)
 
     def enabled_sites(self, vehicle_type: str | None = None) -> list[SiteConfig]:
-        return [
-            s
-            for s in self.sites
-            if s.enabled and (vehicle_type is None or s.vehicle_type in {vehicle_type, "both"})
-        ]
+        if vehicle_type is None:
+            types: set[str] | None = None
+        elif vehicle_type == "salvage":
+            types = {"salvage"}
+        else:
+            types = {vehicle_type, "both"}
+        return [s for s in self.sites if s.enabled and (types is None or s.vehicle_type in types)]
 
 
 @lru_cache(maxsize=1)

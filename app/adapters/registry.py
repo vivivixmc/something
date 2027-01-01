@@ -6,6 +6,7 @@ from .autoopt import AutooptAdapter
 from .autorota import AutorotaAdapter
 from .base import BaseAdapter
 from .exist import ExistAdapter
+from .gruzrazbor import GruzrazborAdapter
 from .generic import GenericAdapter
 from .hardkam import HardkamAdapter
 from .kamarik import KamarikAdapter
@@ -74,6 +75,7 @@ ADAPTERS: dict[str, type[BaseAdapter]] = {
     "yarkamp": YarkampAdapter,
     "hardkam": HardkamAdapter,
     "exist": ExistAdapter,
+    "gruzrazbor": GruzrazborAdapter,
     **{key: GenericAdapter for key in GENERIC_SITE_KEYS},
 }
 

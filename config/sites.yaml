@@ -565,3 +565,13 @@ sites:
     vehicle_type: car
     enabled: true
     timeout: 12
+
+  - key: gruzrazbor
+    name: "ГрузРазбор (разборка)"
+    adapter: gruzrazbor
+    base_url: "https://gruzrazbor.ru"
+    region: "Россия"
+    search_url: "https://gruzrazbor.ru/"
+    vehicle_type: salvage
+    enabled: true
+    timeout: 12

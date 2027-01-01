@@ -253,11 +253,12 @@ async def run_search(
     started = time.monotonic()
     sites = get_sites_config()
     region_name = region or ALL_RUSSIA
+    types = {"salvage"} if vehicle_type == "salvage" else {vehicle_type, "both"}
     adapters = build_adapters(
         [
             s
             for s in sites.enabled_sites()
-            if s.vehicle_type in {vehicle_type, "both"}
+            if s.vehicle_type in types
             and site_in_region(s.region, region_name)
         ]
     )
@@ -314,7 +315,7 @@ async def run_search(
     all_offers: list[RawOffer] = []
     for result in results:
         all_offers.extend(result.offers)
-    deduped = filter_by_vehicle_type(_dedupe(all_offers), vehicle_type)
+    deduped = filter_by_vehicle_type(_dedupe(all_offers), "truck") if vehicle_type != "salvage" else _dedupe(all_offers)
     if keyword_mode:
         all_offers = _enrich_keywords(deduped, article, vehicle=vehicle)
     else:

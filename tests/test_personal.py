@@ -27,6 +27,7 @@ def test_health():
     assert data["ok"] is True
     assert data["trucks"] > 0
     assert data["cars"] > 0
+    assert data["salvage"] > 0
 
 
 def test_root_redirects_to_trucks():

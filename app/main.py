@@ -54,8 +54,8 @@ def _context(request: Request, vehicle_type: str) -> dict:
         "request": request,
         "vehicle_type": vehicle_type,
         "sites": get_sites_config().enabled_sites(vehicle_type),
-        "vehicle_makes": VEHICLE_MAKES if vehicle_type == "truck" else CAR_MAKES,
-        "part_categories": PART_CATEGORIES if vehicle_type == "truck" else CAR_CATEGORIES,
+        "vehicle_makes": VEHICLE_MAKES if vehicle_type in {"truck", "salvage"} else CAR_MAKES,
+        "part_categories": PART_CATEGORIES if vehicle_type in {"truck", "salvage"} else CAR_CATEGORIES,
         "regions": REGIONS,
         "manufacturers": MANUFACTURERS,
     }
@@ -135,6 +135,18 @@ async def cars(
     return await page(request, "car", article, error, make, model, vin)
 
 
+@app.get("/salvage", response_class=HTMLResponse)
+async def salvage(
+    request: Request,
+    article: str = "",
+    error: str = "",
+    make: str = "",
+    model: str = "",
+    vin: str = "",
+):
+    return await page(request, "salvage", article, error, make, model, vin)
+
+
 async def page(request: Request, vehicle_type: str, article: str, error: str, make: str, model: str, vin: str):
     vin_value = (vin or "").strip().upper()
     vin_info = decode_vin(vin_value) if is_vin(vin_value) else None
@@ -170,7 +182,7 @@ async def search(
     vehicle_type: str = Form("truck"),
     partial: int = Query(0),
 ):
-    if vehicle_type not in {"truck", "car"}:
+    if vehicle_type not in {"truck", "car", "salvage"}:
         vehicle_type = "truck"
     cleaned = clean_article(article or q)
     vin_value = (vin or "").strip().upper()
@@ -193,7 +205,7 @@ async def search(
             return templates.TemplateResponse(
                 request, "_error.html", {**_context(request, vehicle_type), "error": message}, status_code=200
             )
-        prefix = "/trucks" if vehicle_type == "truck" else "/cars"
+        prefix = "/trucks" if vehicle_type == "truck" else ("/cars" if vehicle_type == "car" else "/salvage")
         return RedirectResponse(f"{prefix}?article={cleaned}&error={message}", status_code=303)
 
     vehicle = " ".join(part for part in (vehicle_make, vehicle_model) if part).strip()
@@ -211,7 +223,7 @@ async def api_search(
     vehicle: str = "",
     vehicle_type: str = "truck",
 ):
-    if vehicle_type not in {"truck", "car"}:
+    if vehicle_type not in {"truck", "car", "salvage"}:
         vehicle_type = "truck"
     cleaned = clean_article(article)
     if _query_too_short(cleaned):
@@ -261,4 +273,5 @@ async def health():
         "ok": True,
         "trucks": len(get_sites_config().enabled_sites("truck")),
         "cars": len(get_sites_config().enabled_sites("car")),
+        "salvage": len(get_sites_config().enabled_sites("salvage")),
     }
